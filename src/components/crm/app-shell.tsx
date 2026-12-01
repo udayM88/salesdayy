@@ -1,0 +1,195 @@
+import type { JSX, ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { BarChart3, Clock, Coffee, Headphones, LayoutDashboard, ListChecks, LogIn, LogOut, Megaphone, Phone, PhoneCall, Repeat, Users, UtensilsCrossed } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { Me } from "@/hooks/use-auth";
+import { useAttendance, useNow } from "@/hooks/use-attendance";
+import { formatHours, shiftWorkSeconds } from "@/lib/crm";
+import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
+import { useSoftphone } from "./softphone";
+import { cn } from "@/lib/utils";
+
+type NavItem = { to: "/dashboard" | "/leads" | "/campaigns" | "/calls" | "/attendance" | "/monitor" | "/dialer"; label: string; icon: ReactNode };
+
+const ADMIN_NAV: NavItem[] = [
+  { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="size-4" /> },
+  { to: "/leads", label: "Leads", icon: <Users className="size-4" /> },
+  { to: "/campaigns", label: "Campaigns", icon: <Megaphone className="size-4" /> },
+  { to: "/calls", label: "Calls & Recordings", icon: <PhoneCall className="size-4" /> },
+  { to: "/attendance", label: "Attendance", icon: <Clock className="size-4" /> },
+  { to: "/monitor", label: "Live Monitor", icon: <Headphones className="size-4" /> },
+];
+
+const BDR_NAV: NavItem[] = [
+  { to: "/dialer", label: "Dialer", icon: <Phone className="size-4" /> },
+  { to: "/leads", label: "My Leads", icon: <ListChecks className="size-4" /> },
+  { to: "/calls", label: "My Calls", icon: <BarChart3 className="size-4" /> },
+];
+
+export function AppShell({ me, children }: { me: Me; children: ReactNode }): JSX.Element {
+  const nav = me.role === "admin" ? ADMIN_NAV : BDR_NAV;
+  return (
+    <div className="flex min-h-screen bg-background">
+      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
+        <div className="flex h-14 items-center gap-2 px-4">
+          <span className="grid size-7 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+            <Phone className="size-4" />
+          </span>
+          <span className="font-semibold tracking-tight text-sidebar-accent-foreground">PulseDial</span>
+        </div>
+        <nav className="flex-1 space-y-0.5 px-2 py-2">
+          {nav.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="border-t border-sidebar-border px-4 py-3 text-xs">
+          <p className="font-medium text-sidebar-accent-foreground">{me.profile.full_name}</p>
+          <p className="opacity-70">{me.role === "admin" ? "Admin · Operations Director" : "BDR · Sales Executive"}</p>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header me={me} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Header({ me }: { me: Me }): JSX.Element {
+  const softphone = useSoftphone();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const switchRole = async (): Promise<void> => {
+    if (softphone.phase !== "idle") {
+      toast.warning("Finish your current call before switching.");
+      return;
+    }
+    const target = me.role === "admin" ? DEMO_ACCOUNTS.bdr : DEMO_ACCOUNTS.admin;
+    await supabase.auth.signOut();
+    qc.clear();
+    const { error } = await supabase.auth.signInWithPassword({ email: target.email, password: target.password });
+    if (error !== null) {
+      toast.error("Couldn't switch accounts. Sign in again.");
+      await navigate({ to: "/" });
+      return;
+    }
+    await navigate({ to: me.role === "admin" ? "/dialer" : "/dashboard" });
+  };
+
+  const signOut = async (): Promise<void> => {
+    if (softphone.phase !== "idle") {
+      toast.warning("Finish your current call before signing out.");
+      return;
+    }
+    await supabase.auth.signOut();
+    qc.clear();
+    await navigate({ to: "/" });
+  };
+
+  return (
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur">
+      {me.role === "bdr" ? <AttendanceControls userId={me.profile.id} /> : <p className="text-sm text-muted-foreground">Operations console</p>}
+      <div className="ml-auto flex items-center gap-2">
+        <Button variant={softphone.open ? "secondary" : "outline"} size="sm" onClick={() => softphone.setOpen(!softphone.open)}>
+          <Phone className="size-4" /> Softphone
+          {softphone.phase !== "idle" ? <span className="size-2 animate-pulse rounded-full bg-success" /> : null}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="gap-2">
+              <span className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                {me.profile.full_name.split(" ").map((p) => p.charAt(0)).join("").slice(0, 2)}
+              </span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuLabel>
+              <p>{me.profile.full_name}</p>
+              <p className="text-xs font-normal text-muted-foreground">{me.profile.email}</p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void switchRole()}>
+              <Repeat className="size-4" /> Switch to {me.role === "admin" ? "BDR" : "Admin"} demo
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void signOut()}>
+              <LogOut className="size-4" /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}
+
+function AttendanceControls({ userId }: { userId: string }): JSX.Element {
+  const { attendance, loading, pending, clockIn, clockOut, startBreak, endBreak } = useAttendance(userId);
+  const softphone = useSoftphone();
+  const now = useNow();
+  if (loading) {
+    return <p className="text-sm text-muted-foreground">Loading shift…</p>;
+  }
+  if (attendance.shift === null) {
+    return (
+      <div className="flex items-center gap-3">
+        <StatusDot tone="muted" label="Clocked out" />
+        <Button size="sm" disabled={pending} onClick={clockIn}>
+          <LogIn className="size-4" /> Clock In
+        </Button>
+      </div>
+    );
+  }
+  const { worked, onBreak } = shiftWorkSeconds(attendance.shift, attendance.breaks, now);
+  const brk = attendance.openBreak;
+  const onCall = softphone.phase !== "idle";
+  return (
+    <div className="flex items-center gap-3">
+      {brk !== null ? (
+        <StatusDot tone="warning" label={`${brk.kind === "lunch" ? "Lunch" : "Rest break"} · ${formatHours(Math.round((now - new Date(brk.started_at).getTime()) / 1000))}`} />
+      ) : (
+        <StatusDot tone={onCall ? "info" : "success"} label={onCall ? "On call" : "Available"} />
+      )}
+      <span className="font-mono text-xs tabular-nums text-muted-foreground" title="Worked time, excluding breaks">
+        Shift {formatHours(worked)} · Breaks {formatHours(onBreak)}
+      </span>
+      {brk !== null ? (
+        <Button size="sm" variant="secondary" disabled={pending} onClick={endBreak}>
+          End break
+        </Button>
+      ) : (
+        <>
+          <Button size="sm" variant="outline" disabled={pending || onCall} onClick={() => startBreak("lunch")}>
+            <UtensilsCrossed className="size-4" /> Lunch
+          </Button>
+          <Button size="sm" variant="outline" disabled={pending || onCall} onClick={() => startBreak("rest")}>
+            <Coffee className="size-4" /> Rest Break
+          </Button>
+        </>
+      )}
+      <Button size="sm" variant="ghost" disabled={pending || onCall} onClick={clockOut}>
+        <LogOut className="size-4" /> Clock Out
+      </Button>
+    </div>
+  );
+}
+
+export function StatusDot({ tone, label }: { tone: "success" | "warning" | "info" | "muted"; label: string }): JSX.Element {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm font-medium">
+      <span className={cn("size-2 rounded-full", tone === "success" ? "bg-success" : tone === "warning" ? "bg-warning" : tone === "info" ? "bg-info" : "bg-muted-foreground/50")} />
+      {label}
+    </span>
+  );
+}
