@@ -10,33 +10,129 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppAttendanceRouteImport } from './routes/_app/attendance'
+import { Route as AppCallsRouteImport } from './routes/_app/calls'
+import { Route as AppCampaignsRouteImport } from './routes/_app/campaigns'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppDialerRouteImport } from './routes/_app/dialer'
+import { Route as AppLeadsRouteImport } from './routes/_app/leads'
+import { Route as AppMonitorRouteImport } from './routes/_app/monitor'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAttendanceRoute = AppAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCallsRoute = AppCallsRouteImport.update({
+  id: '/calls',
+  path: '/calls',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCampaignsRoute = AppCampaignsRouteImport.update({
+  id: '/campaigns',
+  path: '/campaigns',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDialerRoute = AppDialerRouteImport.update({
+  id: '/dialer',
+  path: '/dialer',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLeadsRoute = AppLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMonitorRoute = AppMonitorRouteImport.update({
+  id: '/monitor',
+  path: '/monitor',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/attendance': typeof AppAttendanceRoute
+  '/calls': typeof AppCallsRoute
+  '/campaigns': typeof AppCampaignsRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/dialer': typeof AppDialerRoute
+  '/leads': typeof AppLeadsRoute
+  '/monitor': typeof AppMonitorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/attendance': typeof AppAttendanceRoute
+  '/calls': typeof AppCallsRoute
+  '/campaigns': typeof AppCampaignsRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/dialer': typeof AppDialerRoute
+  '/leads': typeof AppLeadsRoute
+  '/monitor': typeof AppMonitorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_app/attendance': typeof AppAttendanceRoute
+  '/_app/calls': typeof AppCallsRoute
+  '/_app/campaigns': typeof AppCampaignsRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/dialer': typeof AppDialerRoute
+  '/_app/leads': typeof AppLeadsRoute
+  '/_app/monitor': typeof AppMonitorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/attendance'
+    | '/calls'
+    | '/campaigns'
+    | '/dashboard'
+    | '/dialer'
+    | '/leads'
+    | '/monitor'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/attendance'
+    | '/calls'
+    | '/campaigns'
+    | '/dashboard'
+    | '/dialer'
+    | '/leads'
+    | '/monitor'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/_app/attendance'
+    | '/_app/calls'
+    | '/_app/campaigns'
+    | '/_app/dashboard'
+    | '/_app/dialer'
+    | '/_app/leads'
+    | '/_app/monitor'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +144,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/attendance': {
+      id: '/_app/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AppAttendanceRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/calls': {
+      id: '/_app/calls'
+      path: '/calls'
+      fullPath: '/calls'
+      preLoaderRoute: typeof AppCallsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/campaigns': {
+      id: '/_app/campaigns'
+      path: '/campaigns'
+      fullPath: '/campaigns'
+      preLoaderRoute: typeof AppCampaignsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dialer': {
+      id: '/_app/dialer'
+      path: '/dialer'
+      fullPath: '/dialer'
+      preLoaderRoute: typeof AppDialerRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/leads': {
+      id: '/_app/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof AppLeadsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/monitor': {
+      id: '/_app/monitor'
+      path: '/monitor'
+      fullPath: '/monitor'
+      preLoaderRoute: typeof AppMonitorRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppAttendanceRoute: typeof AppAttendanceRoute
+  AppCallsRoute: typeof AppCallsRoute
+  AppCampaignsRoute: typeof AppCampaignsRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppDialerRoute: typeof AppDialerRoute
+  AppLeadsRoute: typeof AppLeadsRoute
+  AppMonitorRoute: typeof AppMonitorRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAttendanceRoute: AppAttendanceRoute,
+  AppCallsRoute: AppCallsRoute,
+  AppCampaignsRoute: AppCampaignsRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppDialerRoute: AppDialerRoute,
+  AppLeadsRoute: AppLeadsRoute,
+  AppMonitorRoute: AppMonitorRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
