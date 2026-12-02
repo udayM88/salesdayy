@@ -3,13 +3,11 @@
 let ctx: AudioContext | null = null;
 
 function audio(): AudioContext {
-  if (ctx === null) {
-    ctx = new AudioContext();
-  }
+  ctx ??= new AudioContext();
   return ctx;
 }
 
-function tone(freqs: number[], start: number, duration: number, gain = 0.08): void {
+function tone(freqs: Array<number>, start: number, duration: number, gain = 0.08): void {
   const ac = audio();
   const g = ac.createGain();
   g.gain.setValueAtTime(0, start);
@@ -26,21 +24,29 @@ function tone(freqs: number[], start: number, duration: number, gain = 0.08): vo
   }
 }
 
-const DTMF: Record<string, [number, number]> = {
-  "1": [697, 1209], "2": [697, 1336], "3": [697, 1477],
-  "4": [770, 1209], "5": [770, 1336], "6": [770, 1477],
-  "7": [852, 1209], "8": [852, 1336], "9": [852, 1477],
-  "*": [941, 1209], "0": [941, 1336], "#": [941, 1477],
-};
+const DTMF = new Map<string, [number, number]>([
+  ["1", [697, 1209]],
+  ["2", [697, 1336]],
+  ["3", [697, 1477]],
+  ["4", [770, 1209]],
+  ["5", [770, 1336]],
+  ["6", [770, 1477]],
+  ["7", [852, 1209]],
+  ["8", [852, 1336]],
+  ["9", [852, 1477]],
+  ["*", [941, 1209]],
+  ["0", [941, 1336]],
+  ["#", [941, 1477]],
+]);
 
 export function playDtmf(key: string): void {
-  const pair = DTMF[key];
+  const pair = DTMF.get(key);
   if (pair !== undefined) {
     tone(pair, audio().currentTime, 0.15);
   }
 }
 
-/** North American ringback: 2s on, 4s off. Returns a stop function. */
+// North American ringback: 2s on, 4s off. Returns a stop function.
 export function startRingback(): () => void {
   const ac = audio();
   void ac.resume();
@@ -83,21 +89,19 @@ export function playHoldBeep(): void {
   tone([440], audio().currentTime, 0.2, 0.04);
 }
 
-/**
- * Builds a WAV of simulated two-party conversation (formant-shaped noise bursts that alternate
- * between a lower and a higher voice). Deterministic per seed so a recording always sounds the same.
- */
+// Builds a WAV of simulated two-party conversation (formant-shaped noise bursts that alternate
+// between a lower and a higher voice). Deterministic per seed so a recording always sounds the same.
 export function synthesizeRecording(seconds: number, seed: string): string {
   const rate = 8000;
   const length = Math.max(1, Math.min(seconds, 600)) * rate;
   const samples = new Float32Array(length);
   let s = 0;
   for (const ch of seed) {
-    s = (s * 31 + ch.charCodeAt(0)) % 2147483647;
+    s = (s * 31 + (ch.codePointAt(0) ?? 0)) % 2_147_483_647;
   }
   const rand = (): number => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
+    s = (s * 16_807) % 2_147_483_647;
+    return s / 2_147_483_647;
   };
   let i = 0;
   let speaker = 0;
@@ -107,8 +111,11 @@ export function synthesizeRecording(seconds: number, seed: string): string {
     for (let j = 0; j < turn && i < length; j += 1, i += 1) {
       const t = i / rate;
       const syllable = 0.5 + 0.5 * Math.sin(2 * Math.PI * (3.5 + speaker) * t);
-      const pause = (j % Math.floor(rate * 1.1)) < rate * 0.15 ? 0 : 1;
-      const voice = Math.sin(2 * Math.PI * pitch * t) * 0.5 + Math.sin(2 * Math.PI * pitch * 2.02 * t) * 0.25 + (rand() - 0.5) * 0.15;
+      const pause = j % Math.floor(rate * 1.1) < rate * 0.15 ? 0 : 1;
+      const voice =
+        Math.sin(2 * Math.PI * pitch * t) * 0.5 +
+        Math.sin(2 * Math.PI * pitch * 2.02 * t) * 0.25 +
+        (rand() - 0.5) * 0.15;
       samples[i] = voice * syllable * pause * 0.22 + (rand() - 0.5) * 0.01;
     }
     speaker = 1 - speaker;
@@ -117,7 +124,7 @@ export function synthesizeRecording(seconds: number, seed: string): string {
   const view = new DataView(buffer);
   const write = (offset: number, text: string): void => {
     for (let k = 0; k < text.length; k += 1) {
-      view.setUint8(offset + k, text.charCodeAt(k));
+      view.setUint8(offset + k, text.codePointAt(k) ?? 0);
     }
   };
   write(0, "RIFF");
@@ -135,7 +142,7 @@ export function synthesizeRecording(seconds: number, seed: string): string {
   view.setUint32(40, length * 2, true);
   for (let k = 0; k < length; k += 1) {
     const v = Math.max(-1, Math.min(1, samples[k] ?? 0));
-    view.setInt16(44 + k * 2, v * 32767, true);
+    view.setInt16(44 + k * 2, v * 32_767, true);
   }
   return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
 }

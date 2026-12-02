@@ -12,7 +12,7 @@ export type Disposition = Database["public"]["Enums"]["call_disposition"];
 export type AgentStatus = Database["public"]["Enums"]["agent_status"];
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
-export const LEAD_STATUSES: readonly LeadStatus[] = [
+export const LEAD_STATUSES: ReadonlyArray<LeadStatus> = [
   "new",
   "contacted",
   "callback",
@@ -36,7 +36,7 @@ export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
   dnc: "DNC",
 };
 
-export const DISPOSITIONS: readonly Disposition[] = [
+export const DISPOSITIONS: ReadonlyArray<Disposition> = [
   "meeting_booked",
   "callback_requested",
   "voicemail",
@@ -70,8 +70,14 @@ export const AGENT_STATUS_LABEL: Record<AgentStatus, string> = {
   on_call: "On call",
 };
 
-/** Statuses a BDR still works from the dialer queue. */
-export const QUEUE_STATUSES: readonly LeadStatus[] = ["callback", "new", "voicemail", "contacted", "interested"];
+// Statuses a BDR still works from the dialer queue.
+export const QUEUE_STATUSES: ReadonlyArray<LeadStatus> = [
+  "callback",
+  "new",
+  "voicemail",
+  "contacted",
+  "interested",
+];
 
 export const prospectSchema = z.object({
   first_name: z.string().trim().min(1, "First name is required").max(80),
@@ -82,13 +88,16 @@ export const prospectSchema = z.object({
     .trim()
     .min(1, "LinkedIn profile URL is required")
     .max(300)
-    .regex(/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/(in|pub)\/[^\s/]+\/?$/i, "Enter a LinkedIn profile URL like linkedin.com/in/name"),
+    .regex(
+      /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/(in|pub)\/[^\s/]+\/?$/iu,
+      "Enter a LinkedIn profile URL like linkedin.com/in/name",
+    ),
 });
 
 export type ProspectFields = z.infer<typeof prospectSchema>;
 export type ProspectErrors = Partial<Record<keyof ProspectFields, string>>;
 
-/** Returns per-field errors; an empty object means the call may proceed. */
+// Returns per-field errors; an empty object means the call may proceed.
 export function validateProspect(fields: ProspectFields): ProspectErrors {
   const result = prospectSchema.safeParse(fields);
   const errors: ProspectErrors = {};
@@ -97,17 +106,27 @@ export function validateProspect(fields: ProspectFields): ProspectErrors {
   }
   for (const issue of result.error.issues) {
     const key = issue.path[0];
-    if (key === "first_name" || key === "last_name" || key === "job_title" || key === "linkedin_url") {
-      if (errors[key] === undefined) {
-        errors[key] = issue.message;
-      }
+    if (
+      key === "first_name" ||
+      key === "last_name" ||
+      key === "job_title" ||
+      key === "linkedin_url"
+    ) {
+      errors[key] ??= issue.message;
     }
   }
   return errors;
 }
 
 export const wrapUpSchema = z.object({
-  disposition: z.enum(["meeting_booked", "lead_lost", "dnc", "voicemail", "not_interested", "callback_requested"]),
+  disposition: z.enum([
+    "meeting_booked",
+    "lead_lost",
+    "dnc",
+    "voicemail",
+    "not_interested",
+    "callback_requested",
+  ]),
   notes: z.string().trim().min(3, "Add a short note about the call").max(2000),
 });
 
@@ -137,8 +156,14 @@ export function secondsBetween(start: string, end: string | null, now: number): 
   return Math.max(0, Math.round((endMs - new Date(start).getTime()) / 1000));
 }
 
-/** Worked seconds in a shift, excluding break time. */
-export function shiftWorkSeconds(shift: Pick<Shift, "clock_in" | "clock_out">, breaks: Pick<Break, "started_at" | "ended_at">[], now: number): { total: number; onBreak: number; worked: number } {
+export type ShiftTotals = { total: number; onBreak: number; worked: number };
+
+// Worked seconds in a shift, excluding break time.
+export function shiftWorkSeconds(
+  shift: Pick<Shift, "clock_in" | "clock_out">,
+  breaks: Array<Pick<Break, "started_at" | "ended_at">>,
+  now: number,
+): ShiftTotals {
   const total = secondsBetween(shift.clock_in, shift.clock_out, now);
   let onBreak = 0;
   for (const b of breaks) {
@@ -147,9 +172,17 @@ export function shiftWorkSeconds(shift: Pick<Shift, "clock_in" | "clock_out">, b
   return { total, onBreak, worked: Math.max(0, total - onBreak) };
 }
 
-export type CallStats = { calls: number; connected: number; connectRate: number; avgTalk: number; meetings: number };
+export type CallStats = {
+  calls: number;
+  connected: number;
+  connectRate: number;
+  avgTalk: number;
+  meetings: number;
+};
 
-export function callStats(calls: Pick<Call, "connected" | "talk_seconds" | "disposition">[]): CallStats {
+export function callStats(
+  calls: Array<Pick<Call, "connected" | "talk_seconds" | "disposition">>,
+): CallStats {
   const connected = calls.filter((c) => c.connected);
   const talk = connected.reduce((sum, c) => sum + c.talk_seconds, 0);
   return {
@@ -161,29 +194,29 @@ export function callStats(calls: Pick<Call, "connected" | "talk_seconds" | "disp
   };
 }
 
-const HEADER_ALIASES: Record<string, keyof ImportedLead> = {
-  firstname: "first_name",
-  first: "first_name",
-  lastname: "last_name",
-  last: "last_name",
-  surname: "last_name",
-  jobtitle: "job_title",
-  title: "job_title",
-  jt: "job_title",
-  role: "job_title",
-  linkedin: "linkedin_url",
-  linkedinurl: "linkedin_url",
-  linkedinprofile: "linkedin_url",
-  company: "company",
-  companyname: "company",
-  account: "company",
-  phone: "phone",
-  phonenumber: "phone",
-  mobile: "phone",
-  email: "email",
-  emailaddress: "email",
-  notes: "notes",
-};
+const HEADER_ALIASES = new Map<string, keyof ImportedLead>([
+  ["firstname", "first_name"],
+  ["first", "first_name"],
+  ["lastname", "last_name"],
+  ["last", "last_name"],
+  ["surname", "last_name"],
+  ["jobtitle", "job_title"],
+  ["title", "job_title"],
+  ["jt", "job_title"],
+  ["role", "job_title"],
+  ["linkedin", "linkedin_url"],
+  ["linkedinurl", "linkedin_url"],
+  ["linkedinprofile", "linkedin_url"],
+  ["company", "company"],
+  ["companyname", "company"],
+  ["account", "company"],
+  ["phone", "phone"],
+  ["phonenumber", "phone"],
+  ["mobile", "phone"],
+  ["email", "email"],
+  ["emailaddress", "email"],
+  ["notes", "notes"],
+]);
 
 export type ImportedLead = {
   first_name: string;
@@ -196,14 +229,26 @@ export type ImportedLead = {
   notes: string;
 };
 
-/** Maps spreadsheet rows (header -> value) to leads. Rows with neither a name nor a phone are skipped. */
-export function mapImportRows(rows: Record<string, unknown>[]): { leads: ImportedLead[]; skipped: number } {
-  const leads: ImportedLead[] = [];
+// Maps spreadsheet rows (header -> value) to leads. Rows with neither a name nor a phone are skipped.
+export type ImportCell = string | number | boolean | Date | null | undefined;
+export type ImportResult = { leads: Array<ImportedLead>; skipped: number };
+
+export function mapImportRows(rows: Array<Record<string, ImportCell>>): ImportResult {
+  const leads: Array<ImportedLead> = [];
   let skipped = 0;
   for (const row of rows) {
-    const lead: ImportedLead = { first_name: "", last_name: "", job_title: "", linkedin_url: "", company: "", phone: "", email: "", notes: "" };
+    const lead: ImportedLead = {
+      first_name: "",
+      last_name: "",
+      job_title: "",
+      linkedin_url: "",
+      company: "",
+      phone: "",
+      email: "",
+      notes: "",
+    };
     for (const [header, value] of Object.entries(row)) {
-      const key = HEADER_ALIASES[header.toLowerCase().replace(/[^a-z]/g, "")];
+      const key = HEADER_ALIASES.get(header.toLowerCase().replaceAll(/[^a-z]/gu, ""));
       if (key !== undefined && value !== null && value !== undefined) {
         lead[key] = String(value).trim().slice(0, 300);
       }

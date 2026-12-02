@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type JSX, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import type { JSX, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     });
     void supabase.auth.getSession().then(({ data: d }) => {
       setState({ session: d.session, ready: true });
+      return d;
     });
     return () => {
       data.subscription.unsubscribe();
@@ -29,7 +31,9 @@ export function useAuth(): AuthState {
 
 export type Me = { profile: Profile; role: AppRole };
 
-export function useMe(): { me: Me | null; loading: boolean } {
+export type MeState = { me: Me | null; loading: boolean };
+
+export function useMe(): MeState {
   const { session, ready } = useAuth();
   const userId = session?.user.id ?? null;
   const query = useQuery({

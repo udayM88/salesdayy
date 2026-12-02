@@ -12,13 +12,21 @@ function AppLayout() {
   const { session, ready } = useAuth();
   const { me, loading } = useMe();
   if (!ready || loading) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading workspace…</div>;
+    return (
+      <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
+        Loading workspace…
+      </div>
+    );
   }
   if (session === null) {
     return <Navigate to="/" />;
   }
   if (me === null) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Your profile isn't set up yet. Sign out and try again.</div>;
+    return (
+      <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
+        Your profile isn't set up yet. Sign out and try again.
+      </div>
+    );
   }
   return (
     <SoftphoneProvider>
