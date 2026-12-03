@@ -52,3 +52,7 @@ belong to this project, so change one only when the user asks for a different
 standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
+
+## CRM data access
+- Pages read and write CRM tables from the browser through the Supabase client; row-level security (admin via has_role, BDR via assigned_to/user_id) is the access boundary, so every new table needs matching policies.
+- Dial-queue ordering and batch splitting live in src/lib/queue.ts with tests in src/test/queue.test.ts, so the rules stay testable outside the UI.
