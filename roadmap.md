@@ -1,5 +1,7 @@
 # Phase 1
-- [ ] Private recording upload and playback for existing calls.
-- [ ] AI transcription and evidence-based QA ratings.
-- [ ] Transcript, JSON, PDF and audio downloads; admin bulk export.
-- [ ] Verify access rules and complete workflows.
+- [x] Private recording upload and playback for existing calls.
+- [x] AI transcription and evidence-based QA ratings.
+- [x] Transcript, JSON, PDF and audio downloads; admin bulk review JSON export.
+- [x] Verify agent/admin access, real speech analysis, saved results, downloads and mobile layout.
+
+Recording source: uploaded conversations; the existing simulated dialer has no real two-party audio. Timestamp playback appears only when the transcription service supplies segments.

@@ -33,7 +33,8 @@ export function CallReview({
   const [search, setSearch] = useState("");
   const review = useQuery({
     queryKey: ["call-review", callId],
-    refetchInterval: busy ? 3000 : false,
+    refetchInterval: (query) =>
+      busy || query.state.data?.analysis_status === "processing" ? 3000 : false,
     queryFn: async () => {
       const { data, error: readError } = await supabase
         .from("call_reviews")
