@@ -24,7 +24,22 @@ import type { Campaign } from "@/lib/crm";
 import { splitBatch } from "@/lib/queue";
 
 export const Route = createFileRoute("/_app/campaigns")({
-  head: () => ({ meta: [{ title: "Campaigns — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Campaigns — PulseDial" },
+      {
+        name: "description",
+        content: "Manage outbound campaigns and distribute leads across your team.",
+      },
+      { property: "og:title", content: "Campaigns — PulseDial" },
+      {
+        property: "og:description",
+        content: "Manage outbound campaigns and distribute leads across your team.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: CampaignsPage,
 });
 

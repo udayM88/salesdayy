@@ -57,6 +57,48 @@ export type Database = {
           },
         ]
       }
+      call_reviews: {
+        Row: {
+          analysis_error: string | null
+          analysis_status: string
+          audit: Json | null
+          call_id: string
+          recording_path: string | null
+          segments: NonNullable<Json>
+          transcript: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          analysis_error?: string | null
+          analysis_status?: string
+          audit?: Json | null
+          call_id: string
+          recording_path?: string | null
+          segments?: NonNullable<Json>
+          transcript?: string
+          updated_at?: string
+        }
+        Update: {
+          analysis_error?: string | null
+          analysis_status?: string
+          audit?: Json | null
+          call_id?: string
+          recording_path?: string | null
+          segments?: NonNullable<Json>
+          transcript?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_reviews_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: true
+            referencedRelation: "calls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calls: {
         Row: {
           campaign_id: string | null

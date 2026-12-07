@@ -11,7 +11,22 @@ import { callStats, formatDuration, fullName } from "@/lib/crm";
 import { dialQueue } from "@/lib/queue";
 
 export const Route = createFileRoute("/_app/dialer")({
-  head: () => ({ meta: [{ title: "Dialer — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dialer — PulseDial" },
+      {
+        name: "description",
+        content: "Work assigned leads, callbacks and validated prospect calls.",
+      },
+      { property: "og:title", content: "Dialer — PulseDial" },
+      {
+        property: "og:description",
+        content: "Work assigned leads, callbacks and validated prospect calls.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: DialerPage,
 });
 

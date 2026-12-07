@@ -23,7 +23,19 @@ import { LEAD_STATUSES, LEAD_STATUS_LABEL, fullName, mapImportRows } from "@/lib
 import type { ImportCell } from "@/lib/crm";
 
 export const Route = createFileRoute("/_app/leads")({
-  head: () => ({ meta: [{ title: "Leads — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Leads — PulseDial" },
+      { name: "description", content: "Manage prospects, campaigns and assigned lead batches." },
+      { property: "og:title", content: "Leads — PulseDial" },
+      {
+        property: "og:description",
+        content: "Manage prospects, campaigns and assigned lead batches.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: LeadsPage,
 });
 

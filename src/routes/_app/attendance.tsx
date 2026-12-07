@@ -11,7 +11,16 @@ import { useBdrs } from "@/hooks/use-crm-data";
 import { AGENT_STATUS_LABEL, formatHours, shiftWorkSeconds } from "@/lib/crm";
 
 export const Route = createFileRoute("/_app/attendance")({
-  head: () => ({ meta: [{ title: "Attendance — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Attendance — PulseDial" },
+      { name: "description", content: "Review agent shifts, breaks and worked hours." },
+      { property: "og:title", content: "Attendance — PulseDial" },
+      { property: "og:description", content: "Review agent shifts, breaks and worked hours." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AttendancePage,
 });
 

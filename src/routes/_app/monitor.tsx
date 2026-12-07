@@ -11,7 +11,16 @@ import { useBdrs } from "@/hooks/use-crm-data";
 import { AGENT_STATUS_LABEL, formatDuration, secondsBetween } from "@/lib/crm";
 
 export const Route = createFileRoute("/_app/monitor")({
-  head: () => ({ meta: [{ title: "Live Monitor — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Live Monitor — PulseDial" },
+      { name: "description", content: "Monitor active team calls and agent availability." },
+      { property: "og:title", content: "Live Monitor — PulseDial" },
+      { property: "og:description", content: "Monitor active team calls and agent availability." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: MonitorPage,
 });
 

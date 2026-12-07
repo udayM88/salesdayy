@@ -56,3 +56,9 @@ them unused.
 ## CRM data access
 - Pages read and write CRM tables from the browser through the Supabase client; row-level security (admin via has_role, BDR via assigned_to/user_id) is the access boundary, so every new table needs matching policies.
 - Dial-queue ordering and batch splitting live in src/lib/queue.ts with tests in src/test/queue.test.ts, so the rules stay testable outside the UI.
+
+## Call intelligence
+- Call reviews use private call-id-scoped storage and call ownership/admin RLS; authenticated server functions authorize through the caller before service-managed AI writes, preventing forged ratings.
+- Transcription and auditing run in separate user-triggered, atomically locked stages and preserve saved transcripts on failure; simulated dialer tones must never produce invented transcripts or scores.
+- Call-review scoring and export formatting stay in client-safe modules with unit tests; AI calls use the generated gateway contracts on the server.
+- Generate gateway model declarations in `.lovable/ai-gateway` and include them in TypeScript; vendor-generated declarations remain unmodified and outside handwritten-code linting.

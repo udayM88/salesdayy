@@ -1,6 +1,7 @@
 {
   "include": [
     "src/**/*.ts",
+    ".lovable/ai-gateway/**/*.d.ts",
     "src/**/*.tsx",
     "vite.config.ts",
     "vitest.config.ts",

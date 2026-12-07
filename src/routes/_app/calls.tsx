@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Disc3 } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CallReview } from "@/components/crm/call-review";
+import { auditSchema, auditScore } from "@/lib/call-review";
+import { saveDownload } from "@/lib/call-review-export";
 import {
   Select,
   SelectContent,
@@ -17,7 +22,23 @@ import { useBdrs } from "@/hooks/use-crm-data";
 import { DISPOSITIONS, DISPOSITION_LABEL, formatDuration } from "@/lib/crm";
 
 export const Route = createFileRoute("/_app/calls")({
-  head: () => ({ meta: [{ title: "Calls — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Call Intelligence — PulseDial" },
+      {
+        name: "description",
+        content:
+          "Review call recordings, AI transcripts, QA ratings and coaching reports in PulseDial.",
+      },
+      { property: "og:title", content: "Call Intelligence — PulseDial" },
+      {
+        property: "og:description",
+        content: "Private recordings, conversation transcripts and evidence-based call audits.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: CallsPage,
 });
 
@@ -29,6 +50,19 @@ function CallsPage(): React.JSX.Element {
   const bdrs = useBdrs();
   const [dispo, setDispo] = useState(ALL);
   const [agent, setAgent] = useState(ALL);
+  const [selected, setSelected] = useState<{ id: string; title: string } | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const reviews = useQuery({
+    queryKey: ["call-reviews"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("call_reviews").select("*");
+      if (error !== null) {
+        throw error;
+      }
+      return data;
+    },
+  });
   const calls = useQuery({
     queryKey: ["calls", "log"],
     queryFn: async () => {
@@ -44,17 +78,69 @@ function CallsPage(): React.JSX.Element {
     },
   });
   const rows = (calls.data ?? []).filter(
-    (c) => (dispo === ALL || c.disposition === dispo) && (agent === ALL || c.user_id === agent),
+    (c) =>
+      (dispo === ALL || c.disposition === dispo) &&
+      (agent === ALL || c.user_id === agent) &&
+      (from === "" || new Date(c.started_at).getTime() >= new Date(`${from}T00:00:00`).getTime()) &&
+      (to === "" || new Date(c.started_at).getTime() <= new Date(`${to}T23:59:59.999`).getTime()),
   );
   const agentName = (id: string): string => bdrs.data?.find((b) => b.id === id)?.full_name ?? "—";
 
   return (
     <section>
       <PageHeader
-        title={isAdmin ? "Calls & Recordings" : "My Calls"}
-        subtitle="Every call with its disposition, notes and recording length."
+        title={isAdmin ? "Call Intelligence" : "My Calls & Reviews"}
+        subtitle="Recordings, transcripts and AI quality reviews · latest 500 calls."
+        actions={
+          isAdmin ? (
+            <Button
+              variant="outline"
+              disabled={rows.length === 0 || reviews.isPending || reviews.isError}
+              onClick={() => {
+                saveDownload(
+                  new Blob(
+                    [
+                      JSON.stringify(
+                        rows.map((call) => ({
+                          ...call,
+                          review:
+                            reviews.data?.find((review) => review.call_id === call.id) ?? null,
+                        })),
+                        null,
+                        2,
+                      ),
+                    ],
+                    { type: "application/json" },
+                  ),
+                  "pulsedial_filtered_call_reviews.json",
+                );
+              }}
+            >
+              <Download className="size-4" />
+              Export filtered reviews
+            </Button>
+          ) : null
+        }
       />
       <div className="mb-4 flex flex-wrap gap-2">
+        <Input
+          type="date"
+          aria-label="Calls from date"
+          value={from}
+          onChange={(event) => {
+            setFrom(event.target.value);
+          }}
+          className="w-40"
+        />
+        <Input
+          type="date"
+          aria-label="Calls through date"
+          value={to}
+          onChange={(event) => {
+            setTo(event.target.value);
+          }}
+          className="w-40"
+        />
         <Select value={dispo} onValueChange={setDispo}>
           <SelectTrigger className="w-56">
             <SelectValue />
@@ -84,7 +170,11 @@ function CallsPage(): React.JSX.Element {
           </Select>
         ) : null}
       </div>
-      {calls.isPending ? (
+      {calls.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          Couldn't load calls. Refresh to try again.
+        </p>
+      ) : calls.isPending ? (
         <p className="text-sm text-muted-foreground">Loading calls…</p>
       ) : rows.length === 0 ? (
         <Empty>
@@ -100,7 +190,7 @@ function CallsPage(): React.JSX.Element {
                 {isAdmin ? <th className="px-3 py-2">BDR</th> : null}
                 <th className="px-3 py-2">Disposition</th>
                 <th className="px-3 py-2">Talk</th>
-                <th className="px-3 py-2">Recording</th>
+                <th className="px-3 py-2">QA / Recording</th>
                 <th className="px-3 py-2">Notes</th>
               </tr>
             </thead>
@@ -135,14 +225,38 @@ function CallsPage(): React.JSX.Element {
                     {c.connected ? formatDuration(c.talk_seconds) : "No answer"}
                   </td>
                   <td className="px-3 py-2">
-                    {c.recording_seconds > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-xs">
-                        <Disc3 className="size-3.5 text-primary" />
-                        {formatDuration(c.recording_seconds)}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={c.status !== "completed"}
+                      onClick={() => {
+                        setSelected({
+                          id: c.id,
+                          title:
+                            c.lead === null
+                              ? "Deleted lead"
+                              : `${c.lead.first_name} ${c.lead.last_name}`,
+                        });
+                      }}
+                    >
+                      <FileText className="size-3.5" />
+                      Review
+                    </Button>
+                    {(() => {
+                      const review = reviews.data?.find((item) => item.call_id === c.id);
+                      const parsed = auditSchema.safeParse(review?.audit);
+                      return (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {parsed.success
+                            ? `${auditScore(parsed.data) ?? "N/A"}/100`
+                            : review?.analysis_status === "processing"
+                              ? "Processing"
+                              : (review?.recording_path ?? null) === null
+                                ? "No recording"
+                                : "Audio attached"}
+                        </p>
+                      );
+                    })()}
                   </td>
                   <td className="max-w-xs px-3 py-2 text-xs">{c.notes === "" ? "—" : c.notes}</td>
                 </tr>
@@ -150,6 +264,16 @@ function CallsPage(): React.JSX.Element {
             </tbody>
           </table>
         </div>
+      )}
+      {selected === null ? null : (
+        <CallReview
+          key={selected.id}
+          callId={selected.id}
+          title={selected.title}
+          onClose={() => {
+            setSelected(null);
+          }}
+        />
       )}
     </section>
   );

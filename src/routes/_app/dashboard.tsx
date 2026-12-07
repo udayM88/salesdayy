@@ -8,7 +8,22 @@ import { useBdrs, useCalls, useLeads } from "@/hooks/use-crm-data";
 import { DISPOSITIONS, DISPOSITION_LABEL, callStats, formatDuration } from "@/lib/crm";
 
 export const Route = createFileRoute("/_app/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — PulseDial" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard — PulseDial" },
+      {
+        name: "description",
+        content: "Team calling KPIs, disposition trends and agent performance.",
+      },
+      { property: "og:title", content: "Dashboard — PulseDial" },
+      {
+        property: "og:description",
+        content: "Team calling KPIs, disposition trends and agent performance.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: DashboardPage,
 });
 
