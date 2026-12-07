@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   BarChart3,
+  BookOpen,
   Clock,
   Coffee,
   Headphones,
@@ -36,7 +37,15 @@ import { useSoftphone } from "./softphone";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
-  to: "/dashboard" | "/leads" | "/campaigns" | "/calls" | "/attendance" | "/monitor" | "/dialer";
+  to:
+    | "/dashboard"
+    | "/leads"
+    | "/campaigns"
+    | "/calls"
+    | "/attendance"
+    | "/monitor"
+    | "/dialer"
+    | "/playbooks";
   label: string;
   icon: ReactNode;
 };
@@ -48,12 +57,14 @@ const ADMIN_NAV: Array<NavItem> = [
   { to: "/calls", label: "Calls & Recordings", icon: <PhoneCall className="size-4" /> },
   { to: "/attendance", label: "Attendance", icon: <Clock className="size-4" /> },
   { to: "/monitor", label: "Live Monitor", icon: <Headphones className="size-4" /> },
+  { to: "/playbooks", label: "Calling Playbooks", icon: <BookOpen className="size-4" /> },
 ];
 
 const BDR_NAV: Array<NavItem> = [
   { to: "/dialer", label: "Dialer", icon: <Phone className="size-4" /> },
   { to: "/leads", label: "My Leads", icon: <ListChecks className="size-4" /> },
   { to: "/calls", label: "My Calls", icon: <BarChart3 className="size-4" /> },
+  { to: "/playbooks", label: "Calling Playbooks", icon: <BookOpen className="size-4" /> },
 ];
 
 export function AppShell({ me, children }: { me: Me; children: ReactNode }): JSX.Element {
@@ -135,7 +146,7 @@ function Header({ me }: { me: Me }): JSX.Element {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur">
+    <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-3 border-b bg-card/95 px-4 py-2 backdrop-blur xl:h-14 xl:flex-nowrap xl:py-0">
       {me.role === "bdr" ? (
         <AttendanceControls userId={me.profile.id} />
       ) : (
@@ -207,7 +218,7 @@ function AttendanceControls({ userId }: { userId: string }): JSX.Element {
   const brk = attendance.openBreak;
   const onCall = softphone.phase !== "idle";
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 flex-wrap items-center gap-3">
       {brk === null ? (
         <StatusDot tone={onCall ? "info" : "success"} label={onCall ? "On call" : "Available"} />
       ) : (

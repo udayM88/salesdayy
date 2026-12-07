@@ -5,3 +5,11 @@
 - [x] Verify agent/admin access, real speech analysis, saved results, downloads and mobile layout.
 
 Recording source: uploaded conversations; the existing simulated dialer has no real two-party audio. Timestamp playback appears only when the transcription service supplies segments.
+
+# Phase 2
+- [x] Personal/shared voicemail library with upload, preview, download and management.
+- [x] Admin battlecard playbook with agent access.
+- [x] AI in-call coaching from prospect remarks with saved history.
+- [x] Simulated voicemail preview in dialer preserving mandatory wrap-up.
+- [x] Verify agent/admin permissions and end-to-end workflows.
+- [ ] Real voicemail delivery and automatic prospect listening — blocked on a connected telephony account.

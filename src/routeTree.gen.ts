@@ -18,6 +18,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDialerRouteImport } from './routes/_app/dialer'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppMonitorRouteImport } from './routes/_app/monitor'
+import { Route as AppPlaybooksRouteImport } from './routes/_app/playbooks'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const AppMonitorRoute = AppMonitorRouteImport.update({
   path: '/monitor',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlaybooksRoute = AppPlaybooksRouteImport.update({
+  id: '/playbooks',
+  path: '/playbooks',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/dialer': typeof AppDialerRoute
   '/leads': typeof AppLeadsRoute
   '/monitor': typeof AppMonitorRoute
+  '/playbooks': typeof AppPlaybooksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/dialer': typeof AppDialerRoute
   '/leads': typeof AppLeadsRoute
   '/monitor': typeof AppMonitorRoute
+  '/playbooks': typeof AppPlaybooksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/_app/dialer': typeof AppDialerRoute
   '/_app/leads': typeof AppLeadsRoute
   '/_app/monitor': typeof AppMonitorRoute
+  '/_app/playbooks': typeof AppPlaybooksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/dialer'
     | '/leads'
     | '/monitor'
+    | '/playbooks'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/dialer'
     | '/leads'
     | '/monitor'
+    | '/playbooks'
   id:
     | '__root__'
     | '/'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/_app/dialer'
     | '/_app/leads'
     | '/_app/monitor'
+    | '/_app/playbooks'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -200,6 +212,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMonitorRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/playbooks': {
+      id: '/_app/playbooks'
+      path: '/playbooks'
+      fullPath: '/playbooks'
+      preLoaderRoute: typeof AppPlaybooksRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -211,6 +230,7 @@ interface AppRouteChildren {
   AppDialerRoute: typeof AppDialerRoute
   AppLeadsRoute: typeof AppLeadsRoute
   AppMonitorRoute: typeof AppMonitorRoute
+  AppPlaybooksRoute: typeof AppPlaybooksRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -221,6 +241,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDialerRoute: AppDialerRoute,
   AppLeadsRoute: AppLeadsRoute,
   AppMonitorRoute: AppMonitorRoute,
+  AppPlaybooksRoute: AppPlaybooksRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

@@ -62,3 +62,8 @@ them unused.
 - Transcription and auditing run in separate user-triggered, atomically locked stages and preserve saved transcripts on failure; simulated dialer tones must never produce invented transcripts or scores.
 - Call-review scoring and export formatting stay in client-safe modules with unit tests; AI calls use the generated gateway contracts on the server.
 - Generate gateway model declarations in `.lovable/ai-gateway` and include them in TypeScript; vendor-generated declarations remain unmodified and outside handwritten-code linting.
+
+## Calling playbooks
+- Voicemail recordings are private owner-scoped files; only admins publish team-shared recordings and battlecards, with permissions enforced by RLS rather than page controls.
+- In-call coaching synthesizes advice from agent-entered remarks and the team playbook through authenticated server functions; it never claims automatic listening or voicemail delivery without a telephony connection.
+- Simulated voicemail previews retain mandatory call wrap-up; the softphone overlays narrow screens so calling tools cannot push page content beyond the viewport.

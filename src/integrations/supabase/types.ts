@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      battlecards: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          objection: string
+          question: string
+          response: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          objection: string
+          question?: string
+          response: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          objection?: string
+          question?: string
+          response?: string
+          title?: string
+        }
+        Relationships: []
+      }
       breaks: {
         Row: {
           ended_at: string | null
@@ -53,6 +84,39 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      call_coaching: {
+        Row: {
+          call_id: string
+          created_at: string
+          id: string
+          response: NonNullable<Json>
+          utterance: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_id: string
+          created_at?: string
+          id?: string
+          response: NonNullable<Json>
+          utterance: string
+        }
+        Update: {
+          call_id?: string
+          created_at?: string
+          id?: string
+          response?: NonNullable<Json>
+          utterance?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_coaching_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "calls"
             referencedColumns: ["id"]
           },
         ]
@@ -375,6 +439,45 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      voicemail_templates: {
+        Row: {
+          created_at: string
+          id: string
+          recording_path: string
+          script: string
+          shared: boolean
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          recording_path: string
+          script?: string
+          shared?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          recording_path?: string
+          script?: string
+          shared?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voicemail_templates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

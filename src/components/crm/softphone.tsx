@@ -47,6 +47,9 @@ import {
 } from "@/lib/crm";
 import type { Disposition, Lead, ProspectErrors, ProspectFields } from "@/lib/crm";
 import { cn } from "@/lib/utils";
+import { InCallAssist } from "@/components/crm/in-call-assist";
+import { VoicemailAssist } from "@/components/crm/voicemail-assist";
+import { canPreviewVoicemail } from "@/lib/calling-tools";
 
 type Phase = "idle" | "ringing" | "live" | "wrap_up";
 
@@ -313,18 +316,25 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     // Simulated carrier: most calls are answered after a few rings, the rest go to voicemail.
     const willAnswer = Math.random() < 0.7;
     const delay = 3000 + Math.random() * 4000;
+    const confirmConnection = async (): Promise<void> => {
+      const at = Date.now();
+      const { error: connectionError } = await supabase
+        .from("calls")
+        .update({ connected: willAnswer, connected_at: new Date(at).toISOString() })
+        .eq("id", call.id);
+      if (connectionError !== null) {
+        toast.error("Couldn't confirm the call connection. End this call before trying again.");
+        return;
+      }
+      setConnectedAt(at);
+      setAnswered(willAnswer);
+      setPhase("live");
+    };
     answerTimer.current = window.setTimeout(() => {
       stopRing.current?.();
       stopRing.current = null;
       playConnectChime();
-      const at = Date.now();
-      setConnectedAt(at);
-      setAnswered(willAnswer);
-      setPhase("live");
-      void supabase
-        .from("calls")
-        .update({ connected: willAnswer, connected_at: new Date(at).toISOString() })
-        .eq("id", call.id);
+      void confirmConnection();
     }, delay);
     void qc.invalidateQueries({ queryKey: ["live-calls"] });
   };
@@ -456,7 +466,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         {open ? (
           <aside
             aria-label="Softphone"
-            className="sticky top-14 flex h-[calc(100vh-3.5rem)] w-[380px] shrink-0 flex-col border-l bg-card"
+            className="fixed right-0 top-14 z-30 flex h-[calc(100dvh-3.5rem)] w-[380px] max-w-full shrink-0 flex-col border-l bg-card xl:sticky xl:z-auto"
           >
             <div className="flex items-center justify-between border-b px-4 py-3">
               <div className="flex items-center gap-2">
@@ -702,6 +712,20 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                           }}
                           onClear={() => {
                             setDigits("");
+                          }}
+                        />
+                      ) : null}
+                      {phase === "live" && callId !== null && answered ? (
+                        <InCallAssist key={callId} callId={callId} />
+                      ) : null}
+                      {phase === "live" && !answered ? (
+                        <VoicemailAssist
+                          disabled={!canPreviewVoicemail(phase, answered, held)}
+                          onWrap={() => {
+                            toast.info(
+                              "Preview finished; no voicemail was delivered on this simulated line.",
+                            );
+                            void endCall();
                           }}
                         />
                       ) : null}
