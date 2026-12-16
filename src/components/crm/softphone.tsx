@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  Cable,
   Delete,
   Ear,
   Grid3x3,
@@ -50,6 +51,9 @@ import { cn } from "@/lib/utils";
 import { InCallAssist } from "@/components/crm/in-call-assist";
 import { VoicemailAssist } from "@/components/crm/voicemail-assist";
 import { canPreviewVoicemail } from "@/lib/calling-tools";
+import { SipConnectionDialog, useSipPhone } from "@/components/crm/sip-phone";
+import type { SipCall } from "@/components/crm/sip-phone";
+import { sipStatusLabel } from "@/lib/sip";
 
 type Phase = "idle" | "ringing" | "live" | "wrap_up";
 
@@ -92,10 +96,12 @@ function fieldsFrom(lead: Lead): ProspectFields & { phone: string } {
 
 export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.Element {
   const qc = useQueryClient();
+  const sip = useSipPhone();
   const { me } = useMe();
   const userId = me?.profile.id ?? null;
   const { attendance } = useAttendance(userId);
   const [open, setOpen] = useState(false);
+  const [lineOpen, setLineOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [lead, setLead] = useState<Lead | null>(null);
   const [fields, setFields] = useState(emptyFields);
@@ -118,9 +124,21 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const stopRing = useRef<(() => void) | null>(null);
   const answerTimer = useRef<number | null>(null);
   const afterWrap = useRef<(() => void) | null>(null);
+  const sipCallRef = useRef<SipCall | null>(null);
+  const callIdRef = useRef<string | null>(null);
+  const connectedAtRef = useRef<number | null>(null);
+  const answeredRef = useRef(false);
+  const callKindRef = useRef<"simulation" | "sip">("simulation");
+  const endingRef = useRef(false);
   const now = useNow(500);
 
   const resetCall = useCallback(() => {
+    sipCallRef.current = null;
+    callIdRef.current = null;
+    connectedAtRef.current = null;
+    answeredRef.current = false;
+    callKindRef.current = "simulation";
+    endingRef.current = false;
     setCallId(null);
     setStartedAt(null);
     setConnectedAt(null);
@@ -187,6 +205,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
           .eq("id", pending.id);
       }
       loadLead(l);
+      callIdRef.current = pending.id;
       setCallId(pending.id);
       setAnswered(pending.connected);
       setStartedAt(new Date(pending.started_at).getTime());
@@ -261,6 +280,54 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     return true;
   };
 
+  const endCall = async (remoteEnded = false): Promise<void> => {
+    const activeCallId = callIdRef.current;
+    if (activeCallId === null || userId === null || endingRef.current) {
+      return;
+    }
+    endingRef.current = true;
+    if (answerTimer.current !== null) {
+      window.clearTimeout(answerTimer.current);
+      answerTimer.current = null;
+    }
+    stopRing.current?.();
+    stopRing.current = null;
+    const activeSipCall = sipCallRef.current;
+    sipCallRef.current = null;
+    if (activeSipCall !== null && !remoteEnded) {
+      try {
+        await activeSipCall.end();
+      } catch {
+        toast.error("The PBX didn't confirm hangup. Check the line before your next call.");
+      }
+    }
+    playHangup();
+    const connectedTime = connectedAtRef.current;
+    const wasAnswered = answeredRef.current;
+    const talk = connectedTime === null ? 0 : Math.round((Date.now() - connectedTime) / 1000);
+    await supabase
+      .from("calls")
+      .update({
+        status: "wrap_up",
+        ended_at: new Date().toISOString(),
+        talk_seconds: talk,
+        recording_seconds: talk,
+        connected: connectedTime !== null && wasAnswered,
+        supervisor_mode: null,
+        supervisor_id: null,
+      })
+      .eq("id", activeCallId);
+    await supabase
+      .from("profiles")
+      .update({ status: "available", status_since: new Date().toISOString() })
+      .eq("id", userId);
+    if (callKindRef.current === "simulation" && (!wasAnswered || connectedTime === null)) {
+      setDisposition("voicemail");
+    }
+    setPhase("wrap_up");
+    void qc.invalidateQueries({ queryKey: ["live-calls"] });
+  };
+
   const startCall = async (): Promise<void> => {
     if (lead === null || userId === null) {
       return;
@@ -281,6 +348,14 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     }
     if (gate !== null) {
       toast.error(gate);
+      return;
+    }
+    if (sip.status === "connecting") {
+      toast.error("Wait for the PBX registration to finish before calling.");
+      return;
+    }
+    if (sip.status === "failed") {
+      toast.error("Reconnect the PBX, or explicitly switch back to the simulated line.");
       return;
     }
     setBusy(true);
@@ -309,68 +384,69 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       .update({ status: "on_call", status_since: new Date().toISOString() })
       .eq("id", userId);
     resetCall();
+    callIdRef.current = call.id;
+    callKindRef.current = sip.status === "registered" ? "sip" : "simulation";
     setCallId(call.id);
     setStartedAt(Date.now());
     setPhase("ringing");
     stopRing.current = startRingback();
-    // Simulated carrier: most calls are answered after a few rings, the rest go to voicemail.
-    const willAnswer = Math.random() < 0.7;
-    const delay = 3000 + Math.random() * 4000;
-    const confirmConnection = async (): Promise<void> => {
+
+    const confirmConnection = async (willAnswer: boolean): Promise<void> => {
+      if (endingRef.current) {
+        return;
+      }
       const at = Date.now();
+      connectedAtRef.current = at;
+      answeredRef.current = willAnswer;
+      stopRing.current?.();
+      stopRing.current = null;
+      playConnectChime();
+      setConnectedAt(at);
+      setAnswered(willAnswer);
+      setPhase("live");
       const { error: connectionError } = await supabase
         .from("calls")
         .update({ connected: willAnswer, connected_at: new Date(at).toISOString() })
         .eq("id", call.id);
       if (connectionError !== null) {
-        toast.error("Couldn't confirm the call connection. End this call before trying again.");
-        return;
+        toast.error("Couldn't save the call connection. End this call before trying again.");
       }
-      setConnectedAt(at);
-      setAnswered(willAnswer);
-      setPhase("live");
     };
-    answerTimer.current = window.setTimeout(() => {
-      stopRing.current?.();
-      stopRing.current = null;
-      playConnectChime();
-      void confirmConnection();
-    }, delay);
-    void qc.invalidateQueries({ queryKey: ["live-calls"] });
-  };
 
-  const endCall = async (): Promise<void> => {
-    if (callId === null || userId === null) {
-      return;
+    if (callKindRef.current === "sip") {
+      try {
+        const activeSipCall = await sip.dial(fields.phone.trim(), {
+          onEstablished: () => {
+            void confirmConnection(true);
+          },
+          onTerminated: () => {
+            void endCall(true);
+          },
+          onError: (message) => {
+            toast.error(message);
+          },
+        });
+        if (endingRef.current) {
+          await activeSipCall.end();
+        } else {
+          sipCallRef.current = activeSipCall;
+        }
+      } catch (dialError) {
+        if (!endingRef.current) {
+          const message =
+            dialError instanceof Error ? dialError.message : "The PBX couldn't start this call.";
+          toast.error(message);
+          await endCall();
+        }
+      }
+    } else {
+      // Simulated carrier: most calls are answered after a few rings, the rest go to voicemail.
+      const willAnswer = Math.random() < 0.7;
+      const delay = 3000 + Math.random() * 4000;
+      answerTimer.current = window.setTimeout(() => {
+        void confirmConnection(willAnswer);
+      }, delay);
     }
-    if (answerTimer.current !== null) {
-      window.clearTimeout(answerTimer.current);
-      answerTimer.current = null;
-    }
-    stopRing.current?.();
-    stopRing.current = null;
-    playHangup();
-    const talk = connectedAt === null ? 0 : Math.round((Date.now() - connectedAt) / 1000);
-    await supabase
-      .from("calls")
-      .update({
-        status: "wrap_up",
-        ended_at: new Date().toISOString(),
-        talk_seconds: talk,
-        recording_seconds: talk,
-        connected: connectedAt !== null && answered,
-        supervisor_mode: null,
-        supervisor_id: null,
-      })
-      .eq("id", callId);
-    await supabase
-      .from("profiles")
-      .update({ status: "available", status_since: new Date().toISOString() })
-      .eq("id", userId);
-    if (!answered || connectedAt === null) {
-      setDisposition("voicemail");
-    }
-    setPhase("wrap_up");
     void qc.invalidateQueries({ queryKey: ["live-calls"] });
   };
 
@@ -459,6 +535,35 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     }
   };
 
+  const toggleMute = (): void => {
+    const next = !muted;
+    sipCallRef.current?.mute(next);
+    setMuted(next);
+  };
+
+  const toggleHold = async (): Promise<void> => {
+    const next = !held;
+    setBusy(true);
+    try {
+      await sipCallRef.current?.hold(next);
+      playHoldBeep();
+      setHeld(next);
+    } catch {
+      toast.error("The PBX couldn't change the hold state. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendKey = (key: string): void => {
+    if (callKindRef.current === "sip" && !(sipCallRef.current?.sendDtmf(key) ?? false)) {
+      toast.error("The PBX couldn't send that keypad tone yet.");
+      return;
+    }
+    playDtmf(key);
+    setDigits((current) => (current + key).slice(-20));
+  };
+
   return (
     <SoftphoneContext.Provider value={api}>
       <div className="flex min-h-0 flex-1">
@@ -484,6 +589,26 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                 }}
               >
                 <X className="size-4" />
+              </Button>
+            </div>
+            <div className="border-b px-4 py-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => {
+                  setLineOpen(true);
+                }}
+              >
+                <Cable
+                  className={cn("size-4", sip.status === "registered" ? "text-success" : "")}
+                />
+                {sipStatusLabel(sip.status)}
+                {sip.status === "registered" && sip.settings !== null ? (
+                  <span className="ml-auto max-w-32 truncate text-xs text-muted-foreground">
+                    {sip.settings.username}@{sip.settings.domain}
+                  </span>
+                ) : null}
               </Button>
             </div>
             <div className="flex-1 overflow-y-auto">
@@ -616,6 +741,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                           {gate}
                         </p>
                       )}
+                      {sip.status === "failed" || sip.status === "connecting" ? (
+                        <p className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
+                          {sip.status === "connecting"
+                            ? "Waiting for PBX registration before live calling."
+                            : "PBX calling is paused. Reconnect or switch to the simulated line."}
+                        </p>
+                      ) : null}
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
@@ -634,10 +766,11 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                         </Button>
                         <Button
                           className="flex-[2] bg-success text-success-foreground hover:bg-success/90"
-                          disabled={busy}
+                          disabled={busy || sip.status === "connecting"}
                           onClick={() => void startCall()}
                         >
-                          <Phone className="size-4" /> Call
+                          <Phone className="size-4" />
+                          {sip.status === "registered" ? "Call via PBX" : "Call"}
                         </Button>
                       </div>
                     </div>
@@ -648,7 +781,9 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                       <div className="rounded-lg bg-sidebar p-4 text-center text-sidebar-foreground">
                         <p className="text-xs uppercase tracking-wide opacity-70">
                           {phase === "ringing"
-                            ? "Ringing…"
+                            ? callKindRef.current === "sip"
+                              ? "Calling via PBX…"
+                              : "Ringing…"
                             : answered
                               ? held
                                 ? "On hold"
@@ -680,19 +815,14 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                           label={muted ? "Unmute" : "Mute"}
                           active={muted}
                           disabled={phase !== "live"}
-                          onClick={() => {
-                            setMuted((m) => !m);
-                          }}
+                          onClick={toggleMute}
                           icon={muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
                         />
                         <CtlButton
                           label={held ? "Resume" : "Hold"}
                           active={held}
-                          disabled={phase !== "live"}
-                          onClick={() => {
-                            playHoldBeep();
-                            setHeld((h) => !h);
-                          }}
+                          disabled={phase !== "live" || busy}
+                          onClick={() => void toggleHold()}
                           icon={held ? <Play className="size-4" /> : <Pause className="size-4" />}
                         />
                         <CtlButton
@@ -706,10 +836,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                       </div>
                       {showPad ? (
                         <Keypad
-                          onKey={(k) => {
-                            playDtmf(k);
-                            setDigits((d) => (d + k).slice(-20));
-                          }}
+                          onKey={sendKey}
                           onClear={() => {
                             setDigits("");
                           }}
@@ -718,7 +845,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                       {phase === "live" && callId !== null && answered ? (
                         <InCallAssist key={callId} callId={callId} />
                       ) : null}
-                      {phase === "live" && !answered ? (
+                      {phase === "live" && !answered && callKindRef.current === "simulation" ? (
                         <VoicemailAssist
                           disabled={!canPreviewVoicemail(phase, answered, held)}
                           onWrap={() => {
@@ -826,9 +953,20 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
               )}
             </div>
             <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">
-              Simulated line · WebRTC-ready (Twilio Voice)
+              {sip.status === "registered"
+                ? "Live SIP line · audio and call signaling through your PBX"
+                : sip.status === "disconnected"
+                  ? "Simulated line · connect a PBX for live calls"
+                  : "SIP line not ready · live calling is paused"}
             </p>
           </aside>
+        ) : null}
+        {lineOpen ? (
+          <SipConnectionDialog
+            onClose={() => {
+              setLineOpen(false);
+            }}
+          />
         ) : null}
       </div>
     </SoftphoneContext.Provider>

@@ -63,6 +63,9 @@ them unused.
 - Call-review scoring and export formatting stay in client-safe modules with unit tests; AI calls use the generated gateway contracts on the server.
 - Generate gateway model declarations in `.lovable/ai-gateway` and include them in TypeScript; vendor-generated declarations remain unmodified and outside handwritten-code linting.
 
+## Telephony
+- Browser telephony lives in sip-phone.tsx using SIP.js; softphone.tsx owns CRM state so provider answer/end events follow the same validation, logging and wrap-up workflow as simulated calls. SIP passwords remain browser-only, with non-secret connection settings in per-user local storage.
+
 ## Calling playbooks
 - Voicemail recordings are private owner-scoped files; only admins publish team-shared recordings and battlecards, with permissions enforced by RLS rather than page controls.
 - In-call coaching synthesizes advice from agent-entered remarks and the team playbook through authenticated server functions; it never claims automatic listening or voicemail delivery without a telephony connection.

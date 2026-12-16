@@ -13,3 +13,11 @@ Recording source: uploaded conversations; the existing simulated dialer has no r
 - [x] Simulated voicemail preview in dialer preserving mandatory wrap-up.
 - [x] Verify agent/admin permissions and end-to-end workflows.
 - [ ] Real voicemail delivery and automatic prospect listening — blocked on a connected telephony account.
+
+# Phase 3
+- [ ] Provider-neutral SIP/WSS account sign-in for compatible PBX and VoIP services.
+- [ ] Real outbound WebRTC calls with answer/end events, microphone, mute, hold and DTMF controls.
+- [ ] Preserve prospect validation, DNC override, attendance gates and mandatory wrap-up on live calls.
+- [ ] Verify connection validation and simulated calling; verify a live PBX call when account details are available.
+
+Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) and WebRTC. Automatic voicemail detection/delivery and live AI listening are not implied by SIP sign-in.
