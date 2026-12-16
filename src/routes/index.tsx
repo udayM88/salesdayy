@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,8 @@ import { useAuth, useMe } from "@/hooks/use-auth";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import type { DemoRole } from "@/lib/demo-accounts";
 import { ensureDemoWorkspace } from "@/lib/demo.functions";
+import { isCompanyEmail } from "@/lib/team";
+import { isPreviewHost } from "@/lib/preview-host";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,6 +33,10 @@ function SignInPage(): React.JSX.Element {
   const { me, loading } = useMe();
   const qc = useQueryClient();
   const seed = useServerFn(ensureDemoWorkspace);
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    setPreview(isPreviewHost(window.location.hostname));
+  }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,12 +47,31 @@ function SignInPage(): React.JSX.Element {
   }
 
   const signIn = async (e: string, p: string, key: string): Promise<void> => {
+    if (key === "form" && !isCompanyEmail(e)) {
+      setError("Use a @thesalesbridge.com work email.");
+      return;
+    }
     setBusy(key);
     setError(null);
     qc.clear();
-    const { error: err } = await supabase.auth.signInWithPassword({ email: e, password: p });
+    const { data: signedIn, error: err } = await supabase.auth.signInWithPassword({
+      email: e.trim().toLowerCase(),
+      password: p,
+    });
     if (err !== null) {
       setError("That email and password don't match an account.");
+    }
+    if (err === null && signedIn.user !== null) {
+      const { data: allowed, error: accessError } = await supabase.rpc("has_workspace_access", {
+        _user_id: signedIn.user.id,
+      });
+      if (accessError !== null || !allowed) {
+        await supabase.auth.signOut();
+        qc.clear();
+        setError(
+          "This account cannot access the workspace. Use a verified @thesalesbridge.com account.",
+        );
+      }
     }
     setBusy(null);
   };
@@ -91,7 +116,9 @@ function SignInPage(): React.JSX.Element {
         <div className="w-full max-w-sm space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-            <p className="text-sm text-muted-foreground">Use your work account or a demo login.</p>
+            <p className="text-sm text-muted-foreground">
+              Use your @thesalesbridge.com work account.
+            </p>
           </div>
           <form
             className="space-y-3"
@@ -129,33 +156,38 @@ function SignInPage(): React.JSX.Element {
               {busy === "form" ? "Signing in…" : "Sign in"}
             </Button>
           </form>
-          <div className="space-y-2">
-            <p className="text-center text-xs uppercase tracking-wide text-muted-foreground">
-              Demo logins
-            </p>
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              disabled={busy !== null}
-              onClick={() => {
-                void demo("admin");
-              }}
-            >
-              <ShieldCheck className="size-4" />
-              {busy === "admin" ? "Preparing workspace…" : `Admin — ${DEMO_ACCOUNTS.admin.name}`}
-            </Button>
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              disabled={busy !== null}
-              onClick={() => {
-                void demo("bdr");
-              }}
-            >
-              <Headphones className="size-4" />
-              {busy === "bdr" ? "Preparing workspace…" : `BDR — ${DEMO_ACCOUNTS.bdr.name}`}
-            </Button>
-          </div>
+          {preview ? (
+            <div className="space-y-2">
+              <p className="text-center text-xs uppercase tracking-wide text-muted-foreground">
+                Preview demo logins
+              </p>
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                disabled={busy !== null}
+                onClick={() => {
+                  void demo("admin");
+                }}
+              >
+                <ShieldCheck className="size-4" />
+                {busy === "admin" ? "Preparing workspace…" : `Admin — ${DEMO_ACCOUNTS.admin.name}`}
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                disabled={busy !== null}
+                onClick={() => {
+                  void demo("bdr");
+                }}
+              >
+                <Headphones className="size-4" />
+                {busy === "bdr" ? "Preparing workspace…" : `BDR — ${DEMO_ACCOUNTS.bdr.name}`}
+              </Button>
+            </div>
+          ) : null}
+          <p className="text-xs text-muted-foreground">
+            Accounts are invitation-only. Your admin can invite you from Team.
+          </p>
         </div>
       </div>
     </div>

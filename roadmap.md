@@ -39,3 +39,9 @@ Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) an
 - [x] Campaign dropdown and live in-app Word script viewing for agents.
 - [x] Verify role permissions, document rendering, live updates, downloads and narrow-screen layout; duplicate invitations and invalid setup links are covered.
 - [ ] Confirm invitation delivery and first-sign-in with a real recipient inbox.
+
+# Company access
+- [x] Restrict work accounts and invitations to thesalesbridge.com; retain preview demo controls.
+- [x] Protect verified uday@thesalesbridge.com as super admin with multiple Admin/BDR invitations.
+- [x] Verify access rules and preview flows, lint and tests (29 tests passed).
+- [ ] Uday's invitation was accepted; awaiting mailbox verification to activate Super Admin; turn off shared demo access before publishing real company data.

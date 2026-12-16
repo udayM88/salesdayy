@@ -1,4 +1,6 @@
 import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import { useAuth, useMe } from "@/hooks/use-auth";
 import { AppShell } from "@/components/crm/app-shell";
 import { SoftphoneProvider } from "@/components/crm/softphone";
@@ -25,7 +27,10 @@ function AppLayout() {
   if (me === null) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
-        Your profile isn't set up yet. Sign out and try again.
+        <div className="space-y-3 text-center">
+          <p>This workspace requires a verified @thesalesbridge.com account.</p>
+          <Button onClick={() => void supabase.auth.signOut()}>Sign out</Button>
+        </div>
       </div>
     );
   }

@@ -29,7 +29,7 @@ export function useAuth(): AuthState {
   return useContext(AuthContext);
 }
 
-export type Me = { profile: Profile; role: AppRole };
+export type Me = { profile: Profile; role: AppRole; isSuperAdmin?: boolean };
 
 export type MeState = { me: Me | null; loading: boolean };
 
@@ -50,8 +50,9 @@ export function useMe(): MeState {
       if (profile === null) {
         return null;
       }
-      const isAdmin = (roles ?? []).some((r) => r.role === "admin");
-      return { profile, role: isAdmin ? "admin" : "bdr" };
+      const isSuperAdmin = (roles ?? []).some((r) => r.role === "super_admin");
+      const isAdmin = isSuperAdmin || (roles ?? []).some((r) => r.role === "admin");
+      return { profile, role: isAdmin ? "admin" : "bdr", isSuperAdmin };
     },
   });
   return { me: query.data ?? null, loading: !ready || (userId !== null && query.isPending) };

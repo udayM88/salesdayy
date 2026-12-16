@@ -43,6 +43,34 @@
       "when": 1797410779216,
       "tag": "0005_fix_campaign_resource_upload_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797429865971,
+      "tag": "0006_add_super_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797429906673,
+      "tag": "0007_salesbridge_access_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797429996401,
+      "tag": "0008_protect_verified_owner_and_cache_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797430198294,
+      "tag": "0009_owner_role_exclusivity",
+      "breakpoints": true
     }
   ]
 }

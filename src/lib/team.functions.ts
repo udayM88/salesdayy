@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { inviteSchema } from "@/lib/team";
+import { canInviteRole, inviteSchema } from "@/lib/team";
 
 export const inviteTeamMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -13,6 +13,13 @@ export const inviteTeamMember = createServerFn({ method: "POST" })
     });
     if (isAdmin !== true) {
       throw new Error("Admin access is required.");
+    }
+    const { data: isSuperAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "super_admin",
+    });
+    if (!canInviteRole(isSuperAdmin === true, data.email, data.role)) {
+      throw new Error("Only the super admin can create other admins.");
     }
     const { data: existing } = await context.supabase
       .from("profiles")

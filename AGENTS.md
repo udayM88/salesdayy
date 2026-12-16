@@ -81,3 +81,9 @@ them unused.
 - Full contact exports page by unique ID until empty, rather than exporting a capped UI list; CSV values guard spreadsheet formulas.
 - Word transcript generation loads docx only on demand in the browser, keeping large document tooling outside the initial server bundle.
 - Call history and saved-review reads page through unique IDs in call-history.ts, so older recordings remain accessible under row-level access rules.
+
+## Company access
+- Normalize super_admin to the admin workspace in useMe while retaining isSuperAdmin for owner-only controls, so existing admin workflows include the owner.
+- has_workspace_access is a restrictive CRM/storage/realtime boundary; verified work-email ownership and super-admin roles are checked against auth users, never editable profile email or metadata.
+- Preview demos are explicit temporary shared-workspace exceptions; hostname classification only controls presentation, and the owner must disable database demo access before production data or publication.
+- Only the verified owner creates additional admins; existing admins can invite BDRs or bootstrap the designated owner's email invitation.

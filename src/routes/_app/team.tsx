@@ -35,7 +35,10 @@ export const Route = createFileRoute("/_app/team")({
       { title: "Team — PulseDial" },
       { name: "description", content: "Invite CRM users and review their roles and status." },
       { property: "og:title", content: "Team — PulseDial" },
-      { property: "og:description", content: "Invite CRM users and review their roles and status." },
+      {
+        property: "og:description",
+        content: "Invite CRM users and review their roles and status.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -69,7 +72,13 @@ function TeamPage(): React.JSX.Element {
       if (roleError !== null) {
         throw roleError;
       }
-      const roleByUser = new Map(roles.map((item) => [item.user_id, item.role]));
+      const roleByUser = new Map<string, AppRole>();
+      for (const item of roles) {
+        const previous = roleByUser.get(item.user_id);
+        if (previous !== "super_admin" && (previous !== "admin" || item.role === "super_admin")) {
+          roleByUser.set(item.user_id, item.role);
+        }
+      }
       return profiles.map((profile) =>
         Object.assign(profile, { role: roleByUser.get(profile.id) ?? "bdr" }),
       );
@@ -116,7 +125,7 @@ function TeamPage(): React.JSX.Element {
     <section>
       <PageHeader
         title="Team"
-        subtitle="Invite users and review their CRM role and current calling status."
+        subtitle="Invite @thesalesbridge.com users. Only the super admin can create other admins."
         actions={
           <Button
             onClick={() => {
@@ -161,7 +170,11 @@ function TeamPage(): React.JSX.Element {
                   <td className="px-4 py-3">{member.title}</td>
                   <td className="px-4 py-3">
                     <Badge variant={member.role === "admin" ? "default" : "secondary"}>
-                      {member.role === "admin" ? "Admin" : "BDR"}
+                      {member.role === "super_admin"
+                        ? "Super Admin"
+                        : member.role === "admin"
+                          ? "Admin"
+                          : "BDR"}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 capitalize">{member.status.replaceAll("_", " ")}</td>
@@ -175,6 +188,10 @@ function TeamPage(): React.JSX.Element {
         </div>
       )}
 
+      {me.isSuperAdmin === true ? <DemoAccessControl /> : null}
+      <p className="mt-4 text-sm text-muted-foreground">
+        Uday's verified work account is automatically assigned the protected Super Admin role.
+      </p>
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -238,7 +255,10 @@ function TeamPage(): React.JSX.Element {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="bdr">BDR · Sales Executive</SelectItem>
-                  <SelectItem value="admin">Admin · Operations Director</SelectItem>
+                  {me.isSuperAdmin === true ||
+                  email.trim().toLowerCase() === "uday@thesalesbridge.com" ? (
+                    <SelectItem value="admin">Admin · Operations Director</SelectItem>
+                  ) : null}
                 </SelectContent>
               </Select>
             </div>
@@ -249,15 +269,71 @@ function TeamPage(): React.JSX.Element {
             )}
           </div>
           <DialogFooter>
-            <Button
-              disabled={invitation.isPending}
-              onClick={submit}
-            >
+            <Button disabled={invitation.isPending} onClick={submit}>
               {invitation.isPending ? "Sending invitation…" : "Send invitation"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+function DemoAccessControl(): React.JSX.Element {
+  const queryClient = useQueryClient();
+  const settings = useQuery({
+    queryKey: ["workspace-access-settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("workspace_access_settings")
+        .select("demo_access_enabled")
+        .eq("id", true)
+        .single();
+      if (error !== null) {
+        throw error;
+      }
+      return data;
+    },
+  });
+  const update = useMutation({
+    mutationFn: async (enabled: boolean): Promise<void> => {
+      const { error } = await supabase.rpc("set_demo_access", { _enabled: enabled });
+      if (error !== null) {
+        throw error;
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["workspace-access-settings"] });
+    },
+    onError: () => {
+      toast.error("Couldn't change demo access. Try again.");
+    },
+  });
+  return (
+    <div className="mt-6 rounded-lg border bg-card p-4">
+      <h2 className="font-semibold">Preview demo access</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Preview demos use this same workspace, not an isolated sandbox. Disable them before
+        publishing or adding private company data.
+      </p>
+      {settings.isError ? (
+        <Button variant="outline" onClick={() => void settings.refetch()}>
+          Retry demo settings
+        </Button>
+      ) : settings.data === undefined ? (
+        <p>Loading demo settings…</p>
+      ) : (
+        <Button
+          className="mt-3"
+          variant="outline"
+          disabled={update.isPending}
+          onClick={() => {
+            update.mutate(!settings.data.demo_access_enabled);
+          }}
+        >
+          {settings.data.demo_access_enabled ? "Disable demo access" : "Enable preview demos"}
+        </Button>
+      )}
+    </div>
   );
 }

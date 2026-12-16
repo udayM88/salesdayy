@@ -606,6 +606,22 @@ export type Database = {
           },
         ]
       }
+      workspace_access_settings: {
+        Row: {
+          demo_access_enabled: boolean
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          demo_access_enabled?: boolean
+          id?: boolean
+        }
+        Update: {
+          demo_access_enabled?: boolean
+          id?: boolean
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -618,10 +634,12 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_workspace_access: { Args: { _user_id: string }; Returns: boolean }
+      set_demo_access: { Args: { _enabled: boolean }; Returns: undefined }
     }
     Enums: {
       agent_status: "offline" | "available" | "on_break" | "on_call"
-      app_role: "admin" | "bdr"
+      app_role: "admin" | "bdr" | "super_admin"
       call_disposition:
         | "meeting_booked"
         | "lead_lost"
@@ -767,7 +785,7 @@ export const Constants = {
   public: {
     Enums: {
       agent_status: ["offline", "available", "on_break", "on_call"],
-      app_role: ["admin", "bdr"],
+      app_role: ["admin", "bdr", "super_admin"],
       call_disposition: [
         "meeting_booked",
         "lead_lost",

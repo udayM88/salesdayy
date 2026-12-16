@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ import {
 import type { Me } from "@/hooks/use-auth";
 import { useAttendance, useNow } from "@/hooks/use-attendance";
 import { formatHours, shiftWorkSeconds } from "@/lib/crm";
+import { isPreviewHost } from "@/lib/preview-host";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { useSoftphone } from "./softphone";
 import { cn } from "@/lib/utils";
@@ -104,7 +106,11 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }): JSX
         <div className="border-t border-sidebar-border px-4 py-3 text-xs">
           <p className="font-medium text-sidebar-accent-foreground">{me.profile.full_name}</p>
           <p className="opacity-70">
-            {me.role === "admin" ? "Admin · Operations Director" : "BDR · Sales Executive"}
+            {me.isSuperAdmin === true
+              ? "Super Admin"
+              : me.role === "admin"
+                ? "Admin · Operations Director"
+                : "BDR · Sales Executive"}
           </p>
         </div>
       </aside>
@@ -118,6 +124,10 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }): JSX
 
 function Header({ me }: { me: Me }): JSX.Element {
   const softphone = useSoftphone();
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    setPreview(isPreviewHost(window.location.hostname));
+  }, []);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -189,9 +199,11 @@ function Header({ me }: { me: Me }): JSX.Element {
               <p className="text-xs font-normal text-muted-foreground">{me.profile.email}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void switchRole()}>
-              <Repeat className="size-4" /> Switch to {me.role === "admin" ? "BDR" : "Admin"} demo
-            </DropdownMenuItem>
+            {preview ? (
+              <DropdownMenuItem onSelect={() => void switchRole()}>
+                <Repeat className="size-4" /> Switch to {me.role === "admin" ? "BDR" : "Admin"} demo
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut className="size-4" /> Sign out
             </DropdownMenuItem>
