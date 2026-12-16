@@ -68,6 +68,7 @@ const ADMIN_NAV: Array<NavItem> = [
 ];
 
 const BDR_NAV: Array<NavItem> = [
+  { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="size-4" /> },
   { to: "/dialer", label: "Dialer", icon: <Phone className="size-4" /> },
   { to: "/leads", label: "My Leads", icon: <ListChecks className="size-4" /> },
   { to: "/calls", label: "My Calls", icon: <BarChart3 className="size-4" /> },

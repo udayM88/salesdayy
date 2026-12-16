@@ -39,6 +39,7 @@ export type SipCall = {
 
 type SipCallEvents = {
   onEstablished: () => void;
+  onMedia: (local: MediaStream, remote: MediaStream) => void;
   onTerminated: () => void;
   onError: (message: string) => void;
 };
@@ -234,6 +235,7 @@ export function SipProvider({
           return;
         }
         audio.srcObject = handler.data.remoteMediaStream;
+        events.onMedia(handler.data.localMediaStream, handler.data.remoteMediaStream);
         try {
           await audio.play();
         } catch {

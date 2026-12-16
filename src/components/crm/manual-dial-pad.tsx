@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TOUCH_KEYS, directoryMatch } from "@/lib/touch-tone";
 import type { JSX } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Delete, Phone } from "lucide-react";
@@ -16,7 +17,6 @@ import {
   normalizeDialNumber,
 } from "@/lib/manual-dial";
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#", "+"];
 
 export function ManualDialPad({
   campaignId,
@@ -32,8 +32,6 @@ export function ManualDialPad({
   onContact: (lead: Lead) => void;
 }): JSX.Element {
   const [number, setNumber] = useState("");
-  const [name, setName] = useState("");
-  const [byName, setByName] = useState(false);
   const qc = useQueryClient();
   const capture = useMutation({
     mutationFn: async (): Promise<Lead> => {
@@ -78,97 +76,36 @@ export function ManualDialPad({
   });
   const disabled = locked || capture.isPending;
   const matches = campaignContacts(leads, campaignId, userId).filter(
-    (lead) =>
-      name.trim() !== "" && fullName(lead).toLowerCase().includes(name.trim().toLowerCase()),
+    (lead) => directoryMatch(fullName(lead), lead.phone, number),
   );
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-4">
+    <div className="max-w-lg space-y-3 rounded-lg border bg-card p-4">
       <h2 className="font-medium">Make a call</h2>
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          variant={byName ? "outline" : "secondary"}
-          disabled={disabled}
-          aria-pressed={!byName}
-          onClick={() => {
-            setByName(false);
-          }}
-        >
-          Dial number
-        </Button>
-        <Button
-          variant={byName ? "secondary" : "outline"}
-          disabled={disabled}
-          aria-pressed={byName}
-          onClick={() => {
-            setByName(true);
-          }}
-        >
-          Dial by name
-        </Button>
-      </div>
-      {byName ? (
-        <div className="space-y-2">
-          <Label htmlFor="dial-name">Contact name</Label>
-          <Input
-            id="dial-name"
-            value={name}
-            disabled={disabled}
-            placeholder="Search this campaign…"
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
-          {matches.slice(0, 20).map((lead) => (
-            <Button
-              key={lead.id}
-              variant="outline"
-              className="h-auto w-full justify-start whitespace-normal text-left"
-              disabled={disabled}
-              onClick={() => {
-                onContact(lead);
-              }}
-            >
-              <span>
-                {fullName(lead)}
-                <span className="block text-xs text-muted-foreground">
-                  {lead.company} · {lead.phone}
-                  {lead.is_dnc ? " · DNC" : ""}
-                </span>
-              </span>
-            </Button>
-          ))}
-          <p className="text-xs text-muted-foreground">
-            {name.trim() === ""
-              ? "Search your contacts in the selected campaign."
-              : `${matches.length} matching contacts in this campaign.`}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <Label htmlFor="dial-number">Phone number</Label>
+      <div className="space-y-3">
+          <Label htmlFor="dial-number">Number or name</Label>
           <Input
             id="dial-number"
-            type="tel"
+            type="text"
             value={number}
             disabled={disabled}
-            placeholder="Phone number or extension"
+            placeholder="Number, extension or contact name"
             onChange={(event) => {
               setNumber(event.target.value);
             }}
           />
           <div className="grid grid-cols-3 gap-2">
-            {KEYS.map((key) => (
+            {TOUCH_KEYS.map(({ digit: key, letters }) => (
               <Button
                 key={key}
                 variant="outline"
-                className="h-11 text-lg"
+                className="h-16 flex-col gap-0 text-xl"
                 aria-label={`Dial ${key}`}
                 disabled={disabled}
                 onClick={() => {
                   setNumber((current) => (current + key).slice(0, 30));
                 }}
               >
-                {key}
+                <span>{key}</span><span className="text-[10px] tracking-widest text-muted-foreground">{letters || " "}</span>
               </Button>
             ))}
             <Button
@@ -190,7 +127,7 @@ export function ManualDialPad({
           )}
           <Button
             className="w-full"
-            disabled={disabled || number.trim() === ""}
+            disabled={disabled || dialNumberError(number) !== null}
             onClick={() => {
               capture.mutate();
             }}
@@ -199,11 +136,10 @@ export function ManualDialPad({
             {capture.isPending ? "Saving number…" : "Call number"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Your number is saved in this campaign. Complete prospect details before the line
-            connects.
+            Start calling now and complete contact details while the line connects.
           </p>
-        </div>
-      )}
+      </div>
+      {matches.length === 0 ? null : <div className="space-y-2"><p className="text-xs text-muted-foreground">Campaign directory · {matches.length} matches</p>{matches.slice(0, 20).map((contact) => <Button key={contact.id} variant="outline" className="h-auto w-full justify-start whitespace-normal text-left" disabled={disabled} onClick={() => { onContact(contact); }}><span>{fullName(contact)}<span className="block text-xs text-muted-foreground">{contact.company} · {contact.phone}{contact.is_dnc ? " · DNC" : ""}</span></span></Button>)}</div>}
       {locked ? (
         <p role="status" className="text-xs text-muted-foreground">
           Disconnect and save your call outcome before dialing another record.

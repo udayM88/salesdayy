@@ -110,6 +110,7 @@ export function useAttendance(userId: string | null): AttendanceControls {
       await qc.invalidateQueries({ queryKey: key });
       await qc.invalidateQueries({ queryKey: ["me"] });
       await qc.invalidateQueries({ queryKey: ["team"] });
+      await qc.invalidateQueries({ queryKey: ["shift-metrics"] });
     },
   });
 

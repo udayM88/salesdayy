@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth, useMe } from "@/hooks/use-auth";
 import { AppShell } from "@/components/crm/app-shell";
 import { SoftphoneProvider } from "@/components/crm/softphone";
+import { ScheduledCalls } from "@/components/crm/scheduled-calls";
 import { SipProvider } from "@/components/crm/sip-phone";
 
 export const Route = createFileRoute("/_app")({
@@ -37,6 +38,7 @@ function AppLayout() {
   return (
     <SipProvider key={me.profile.id} userId={me.profile.id}>
       <SoftphoneProvider>
+        {me.role === "bdr" ? <ScheduledCalls userId={me.profile.id} /> : null}
         <AppShell me={me}>
           <main className="p-6">
             <Outlet />

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppAttendanceRouteImport } from './routes/_app/attendance'
+import { Route as AppCallWrapUpRouteImport } from './routes/_app/call-wrap-up'
 import { Route as AppCallsRouteImport } from './routes/_app/calls'
 import { Route as AppCampaignLibraryRouteImport } from './routes/_app/campaign-library'
 import { Route as AppCampaignsRouteImport } from './routes/_app/campaigns'
@@ -40,6 +41,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AppAttendanceRoute = AppAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCallWrapUpRoute = AppCallWrapUpRouteImport.update({
+  id: '/call-wrap-up',
+  path: '/call-wrap-up',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCallsRoute = AppCallsRouteImport.update({
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/attendance': typeof AppAttendanceRoute
+  '/call-wrap-up': typeof AppCallWrapUpRoute
   '/calls': typeof AppCallsRoute
   '/campaign-library': typeof AppCampaignLibraryRoute
   '/campaigns': typeof AppCampaignsRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
   '/attendance': typeof AppAttendanceRoute
+  '/call-wrap-up': typeof AppCallWrapUpRoute
   '/calls': typeof AppCallsRoute
   '/campaign-library': typeof AppCampaignLibraryRoute
   '/campaigns': typeof AppCampaignsRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/_app/attendance': typeof AppAttendanceRoute
+  '/_app/call-wrap-up': typeof AppCallWrapUpRoute
   '/_app/calls': typeof AppCallsRoute
   '/_app/campaign-library': typeof AppCampaignLibraryRoute
   '/_app/campaigns': typeof AppCampaignsRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/reset-password'
     | '/attendance'
+    | '/call-wrap-up'
     | '/calls'
     | '/campaign-library'
     | '/campaigns'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/'
     | '/reset-password'
     | '/attendance'
+    | '/call-wrap-up'
     | '/calls'
     | '/campaign-library'
     | '/campaigns'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/reset-password'
     | '/_app/attendance'
+    | '/_app/call-wrap-up'
     | '/_app/calls'
     | '/_app/campaign-library'
     | '/_app/campaigns'
@@ -212,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/attendance'
       fullPath: '/attendance'
       preLoaderRoute: typeof AppAttendanceRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/call-wrap-up': {
+      id: '/_app/call-wrap-up'
+      path: '/call-wrap-up'
+      fullPath: '/call-wrap-up'
+      preLoaderRoute: typeof AppCallWrapUpRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/calls': {
@@ -282,6 +301,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAttendanceRoute: typeof AppAttendanceRoute
+  AppCallWrapUpRoute: typeof AppCallWrapUpRoute
   AppCallsRoute: typeof AppCallsRoute
   AppCampaignLibraryRoute: typeof AppCampaignLibraryRoute
   AppCampaignsRoute: typeof AppCampaignsRoute
@@ -295,6 +315,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAttendanceRoute: AppAttendanceRoute,
+  AppCallWrapUpRoute: AppCallWrapUpRoute,
   AppCallsRoute: AppCallsRoute,
   AppCampaignLibraryRoute: AppCampaignLibraryRoute,
   AppCampaignsRoute: AppCampaignsRoute,

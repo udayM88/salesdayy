@@ -1,3 +1,4 @@
+import { AgentDashboard } from "@/components/crm/agent-dashboard";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -44,7 +45,7 @@ function DashboardPage(): React.JSX.Element {
   const bdrs = useBdrs();
   const leads = useLeads();
   if (me?.role !== "admin") {
-    return <AdminOnly />;
+    return me === null || me === undefined ? <AdminOnly /> : <AgentDashboard userId={me.profile.id} />;
   }
   const all = calls.data ?? [];
   const totals = callStats(all);

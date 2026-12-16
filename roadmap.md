@@ -50,3 +50,11 @@ Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) an
 - [x] Campaign session selection, numeric dial pad and campaign-scoped name lookup.
 - [x] Auto-captured phone contact intake with company validation and safe existing-contact reuse.
 - [x] Lock campaign/record changes through disconnection and saved disposition; desktop/mobile browser checks and 34 tests passed.
+
+# Connection-first agent workspace
+- [ ] Unified alphabet keypad and connection-first inline contact form with full-page wrap-up.
+- [ ] Personal shift dashboard and inline live campaign resources.
+- [ ] Scheduled callbacks with countdown, atomic claims and missed-call recovery.
+- [ ] Automatic SIP recording, private playback, admin audio downloads and agent transcript exports.
+- [ ] Exercise complete workflows, tests, lint and preview checks.
+- [ ] Verify real PBX audio/DTMF/recording — needs a working compatible PBX account.

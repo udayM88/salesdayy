@@ -3,12 +3,16 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import type { JSX, ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useLocation, useBlocker } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { analyzeCall } from "@/lib/call-review.functions";
+import { recordConversation, recordingPreflight } from "@/lib/call-recorder";
+import type { CallRecorder, RecordedCall } from "@/lib/call-recorder";
+import { TOUCH_KEYS } from "@/lib/touch-tone";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -70,6 +74,9 @@ type SoftphoneApi = {
   selectCampaign: (id: string) => void;
   lead: Lead | null;
   openLead: (lead: Lead) => void;
+  dialContact: (lead: Lead) => Promise<boolean>;
+  workspace: ReactNode;
+  callId: string | null;
   setAfterWrap: (fn: (() => void) | null) => void;
 };
 
@@ -105,6 +112,17 @@ function fieldsFrom(lead: Lead): ProspectFields & { phone: string; company: stri
 
 export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.Element {
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const analyze = useServerFn(analyzeCall);
+  const recorderRef = useRef<CallRecorder | null>(null);
+  const recordedRef = useRef<RecordedCall | null>(null);
+  const recordingPathRef = useRef<string | null>(null);
+  const [recordingStatus, setRecordingStatus] = useState("unavailable");
+  const [saveStatus, setSaveStatus] = useState("Saved");
+  const [dirty, setDirty] = useState(false);
+  const fieldsRef = useRef(emptyFields);
+  useEffect(() => { fieldsRef.current = fields; });
   const sip = useSipPhone();
   const { me } = useMe();
   const userId = me?.profile.id ?? null;
@@ -163,12 +181,19 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     setNotes("");
     setCallbackAt("");
     setWrapError(null);
+    recorderRef.current = null;
+    recordedRef.current = null;
+    recordingPathRef.current = null;
+    setRecordingStatus("unavailable");
   }, []);
 
   const loadLead = useCallback((l: Lead) => {
     setCampaignId(l.campaign_id);
     setLead(l);
-    setFields(fieldsFrom(l));
+    fieldsRef.current = fieldsFrom(l);
+    setFields(fieldsRef.current);
+    setDirty(false);
+    setSaveStatus("Saved");
     setErrors({});
     setDncAck(false);
     setDncChecked(false);
@@ -213,7 +238,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             status: "wrap_up",
             ended_at: endedAt,
             talk_seconds: talk,
-            recording_seconds: talk,
+            recording_seconds: 0,
           })
           .eq("id", pending.id);
       }
@@ -222,6 +247,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       setCallId(pending.id);
       setAnswered(pending.connected);
       setStartedAt(new Date(pending.started_at).getTime());
+      const { data: savedReview } = await supabase.from("call_reviews").select("recording_status,recording_source").eq("call_id", pending.id).maybeSingle();
+      setRecordingStatus(savedReview?.recording_status ?? "unavailable");
+      if (savedReview?.recording_source === "sip" && ["recording", "uploading", "failed"].includes(savedReview.recording_status)) {
+        await supabase.from("call_reviews").update({ recording_status: "unavailable", recording_error: "Browser session ended before recording reached Cloud; missing audio cannot be recovered." }).eq("call_id", pending.id);
+        setRecordingStatus("unavailable");
+        toast.error("The previous recording was not saved before the browser closed. Missing audio cannot be recovered.");
+      }
       setPhase("wrap_up");
       setOpen(true);
       toast.info("Log the disposition for your last call before continuing.");
@@ -272,30 +304,57 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         ? "You're on a break. End your break to call."
         : null;
 
-  const saveDetails = async (): Promise<boolean> => {
+  const saveDetails = useCallback(async (): Promise<boolean> => {
+    setSaveStatus("Saving…");
     if (lead === null) {
       return false;
     }
     const { data, error } = await supabase
       .from("leads")
       .update({
-        first_name: fields.first_name.trim(),
-        last_name: fields.last_name.trim(),
-        job_title: fields.job_title.trim(),
-        linkedin_url: fields.linkedin_url.trim(),
-        phone: fields.phone.trim(),
-        company: fields.company.trim(),
+        first_name: fieldsRef.current.first_name.trim(),
+        last_name: fieldsRef.current.last_name.trim(),
+        job_title: fieldsRef.current.job_title.trim(),
+        linkedin_url: fieldsRef.current.linkedin_url.trim(),
+        phone: fieldsRef.current.phone.trim(),
+        company: fieldsRef.current.company.trim(),
       })
       .eq("id", lead.id)
       .select("*")
       .maybeSingle();
     if (error !== null || data === null) {
+      setSaveStatus("Save failed — retry");
       toast.error("Couldn't save prospect details. Try again.");
       return false;
     }
     setLead(data);
+    setSaveStatus("Saved");
+    setDirty(false);
     await qc.invalidateQueries({ queryKey: ["leads"] });
     return true;
+  }, [lead, qc]);
+
+  const uploadRecording = async (id: string): Promise<boolean> => {
+    const recording = recordedRef.current;
+    if (recording === null) { return true; }
+    setRecordingStatus("uploading");
+    recordingPathRef.current ??= `${id}/${crypto.randomUUID()}.${recording.extension}`;
+    const path = recordingPathRef.current;
+    try {
+      await supabase.from("call_reviews").update({ recording_status: "uploading", recording_error: null }).eq("call_id", id);
+      const { error: uploadError } = await supabase.storage.from("call-recordings").upload(path, recording.blob, { contentType: recording.blob.type });
+      if (uploadError !== null && !uploadError.message.toLowerCase().includes("already exists")) { throw uploadError; }
+      const { error: metadataError } = await supabase.from("call_reviews").update({ recording_path: path, recording_status: "ready", recording_source: "sip", recording_error: null }).eq("call_id", id);
+      if (metadataError !== null) { throw metadataError; }
+      await supabase.from("calls").update({ recording_seconds: recording.seconds }).eq("id", id);
+      setRecordingStatus("ready");
+      return true;
+    } catch {
+      setRecordingStatus("failed");
+      await supabase.from("call_reviews").update({ recording_status: "failed", recording_error: "Automatic upload failed. Keep this page open and retry." }).eq("call_id", id);
+      toast.error("Recording upload failed. Keep this page open and retry before moving on.");
+      return false;
+    }
   };
 
   const endCall = async (remoteEnded = false): Promise<void> => {
@@ -329,7 +388,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         status: "wrap_up",
         ended_at: new Date().toISOString(),
         talk_seconds: talk,
-        recording_seconds: talk,
+        recording_seconds: 0,
         connected: connectedTime !== null && wasAnswered,
         supervisor_mode: null,
         supervisor_id: null,
@@ -350,63 +409,63 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       setDisposition("voicemail");
     }
     setPhase("wrap_up");
+    if (recorderRef.current !== null) {
+      try { recordedRef.current = await recorderRef.current.stop(); }
+      catch { await supabase.from("call_reviews").update({ recording_status: "unavailable", recording_error: "No recoverable audio was captured." }).eq("call_id", activeCallId); setRecordingStatus("unavailable"); toast.error("The browser could not recover this recording."); }
+      recorderRef.current = null;
+      await uploadRecording(activeCallId);
+    }
+    void qc.invalidateQueries({ queryKey: ["calls"] });
+    void qc.invalidateQueries({ queryKey: ["shift-metrics"] });
     void qc.invalidateQueries({ queryKey: ["live-calls"] });
   };
 
-  const startCall = async (): Promise<void> => {
-    if (lead === null || userId === null) {
-      return;
+  const startCall = async (target: Lead | null = lead, values = fields): Promise<boolean> => {
+    if (target === null || userId === null) {
+      return false;
     }
     if (callProgressLocked(phase, busy)) {
-      return;
+      return false;
     }
-    const v = dialProspectErrors(fields);
-    setErrors(v);
-    if (Object.keys(v).length > 0) {
-      toast.error("Complete the required prospect details before calling.");
-      return;
-    }
-    const phoneError = dialNumberError(fields.phone);
+    const phoneError = dialNumberError(values.phone);
     if (phoneError !== null) {
       toast.error(phoneError);
-      return;
+      return false;
     }
-    if (lead.is_dnc && !dncAck) {
+    if (target.is_dnc && !dncAck) {
       toast.error("Confirm the DNC override before dialing.");
-      return;
+      return false;
     }
     if (gate !== null) {
       toast.error(gate);
-      return;
+      return false;
     }
     if (sip.status === "connecting") {
       toast.error("Wait for the PBX registration to finish before calling.");
-      return;
+      return false;
     }
     if (sip.status === "failed") {
       toast.error("Reconnect the PBX, or explicitly switch back to the simulated line.");
-      return;
+      return false;
     }
     setBusy(true);
-    const saved = await saveDetails();
-    if (!saved) {
-      setBusy(false);
-      return;
+    if (sip.status === "registered") {
+      try { await recordingPreflight(); } catch (error) { setBusy(false); toast.error(error instanceof Error ? error.message : "Allow microphone and recording before calling."); return false; }
     }
     const { data: call, error } = await supabase
       .from("calls")
       .insert({
-        lead_id: lead.id,
+        lead_id: target.id,
         user_id: userId,
-        phone: fields.phone.trim(),
-        dnc_override: lead.is_dnc && dncAck,
+        phone: values.phone.trim(),
+        dnc_override: target.is_dnc && dncAck,
       })
       .select("id, started_at")
       .single();
     if (error !== null) {
       setBusy(false);
       toast.error(error.message);
-      return;
+      return false;
     }
     await supabase
       .from("profiles")
@@ -417,6 +476,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     callKindRef.current = sip.status === "registered" ? "sip" : "simulation";
     setCallId(call.id);
     setStartedAt(Date.now());
+    const { error: reviewError } = await supabase.from("call_reviews").insert({ call_id: call.id, recording_source: callKindRef.current, recording_status: "unavailable" });
+    if (reviewError !== null) { toast.error("Could not prepare recording storage."); await endCall(); setBusy(false); return false; }
     setPhase("ringing");
     setBusy(false);
     stopRing.current = startRingback();
@@ -434,6 +495,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       setConnectedAt(at);
       setAnswered(willAnswer);
       setPhase("live");
+      void qc.invalidateQueries({ queryKey: ["calls"] });
+    void qc.invalidateQueries({ queryKey: ["shift-metrics"] });
       const { error: connectionError } = await supabase
         .from("calls")
         .update({ connected: willAnswer, connected_at: new Date(at).toISOString() })
@@ -445,7 +508,15 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
 
     if (callKindRef.current === "sip") {
       try {
-        const activeSipCall = await sip.dial(fields.phone.trim(), {
+        const activeSipCall = await sip.dial(values.phone.trim(), {
+          onMedia: (local, remote) => {
+            if (recorderRef.current !== null || endingRef.current) { return; }
+            try {
+              recorderRef.current = recordConversation(local, remote);
+              setRecordingStatus("recording");
+              void supabase.from("call_reviews").update({ recording_status: "recording" }).eq("call_id", call.id).then(({ error: mediaError }) => { if (mediaError !== null) { toast.error("Could not update recording status."); } return null; });
+            } catch { toast.error("Recording could not start. Ending the call to avoid an unrecorded conversation."); void endCall(); }
+          },
           onEstablished: () => {
             void confirmConnection(true);
           },
@@ -467,6 +538,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             dialError instanceof Error ? dialError.message : "The PBX couldn't start this call.";
           toast.error(message);
           await endCall();
+          return false;
         }
       }
     } else {
@@ -478,19 +550,25 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       }, delay);
     }
     void qc.invalidateQueries({ queryKey: ["live-calls"] });
+    return true;
   };
 
   const submitWrap = async (): Promise<void> => {
     if (callId === null || lead === null || phase !== "wrap_up" || busy) {
       return;
     }
+    const detailsErrors = dialProspectErrors(fields);
+    setErrors(detailsErrors);
+    if (Object.keys(detailsErrors).length > 0) { setWrapError("Complete all five prospect details before finishing."); return; }
+    if (["recording", "uploading", "failed"].includes(recordingStatus)) { setWrapError("Save the automatic recording before continuing."); return; }
+    if (!(await saveDetails())) { return; }
     const parsed = wrapUpSchema.safeParse({ disposition, notes });
     if (!parsed.success) {
       setWrapError(parsed.error.issues[0]?.message ?? "Choose a disposition");
       return;
     }
-    if (parsed.data.disposition === "callback_requested" && callbackAt === "") {
-      setWrapError("Pick a callback date and time");
+    if (parsed.data.disposition === "callback_requested" && (callbackAt === "" || new Date(callbackAt).getTime() <= Date.now())) {
+      setWrapError("Pick a future callback date and time");
       return;
     }
     setBusy(true);
@@ -516,6 +594,9 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         is_dnc: d === "dnc" ? true : lead.is_dnc,
         last_called_at: new Date().toISOString(),
         callback_at: d === "callback_requested" ? new Date(callbackAt).toISOString() : null,
+        callback_state: d === "callback_requested" ? "scheduled" : lead.callback_state === "claimed" ? "completed" : lead.callback_state,
+        callback_reason: "",
+        callback_claimed_at: null,
         notes:
           `${lead.notes}${lead.notes === "" ? "" : "\n"}[${stamp}] ${DISPOSITION_LABEL[d]}: ${parsed.data.notes}`.slice(
             -4000,
@@ -527,6 +608,18 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       toast.error("Call saved, but contact outcome failed. Retry before continuing.");
       return;
     }
+    const finishedId = callId;
+    if (recordingStatus === "ready") {
+      void (async () => {
+        try {
+          const transcribed = await analyze({ data: { callId: finishedId, stage: "transcribe" } });
+          if (transcribed.error !== null) { toast.error(transcribed.error); return; }
+          const audited = await analyze({ data: { callId: finishedId, stage: "audit" } });
+          if (audited.error !== null) { toast.error(audited.error); }
+        } catch { toast.error("Automatic analysis could not finish. Retry from My Calls."); }
+        finally { await qc.invalidateQueries({ queryKey: ["call-reviews"] }); }
+      })();
+    }
     toast.success(`Logged: ${DISPOSITION_LABEL[d]}`);
     resetCall();
     setPhase("idle");
@@ -534,43 +627,12 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["leads"] }),
       qc.invalidateQueries({ queryKey: ["calls"] }),
+      qc.invalidateQueries({ queryKey: ["shift-metrics"] }),
       qc.invalidateQueries({ queryKey: ["queue"] }),
     ]);
     afterWrap.current?.();
+    await navigate({ to: "/dialer" });
   };
-
-  const api = useMemo<SoftphoneApi>(
-    () => ({
-      open,
-      setOpen: (value) => {
-        if (!value && callProgressLocked(phase, busy)) {
-          toast.warning("Disconnect and save the disposition before closing.");
-          return;
-        }
-        setOpen(value);
-      },
-      phase,
-      locked: callProgressLocked(phase, busy),
-      campaignId,
-      selectCampaign: (id) => {
-        if (callProgressLocked(phase, busy)) {
-          toast.warning("Finish this call and save its disposition before changing campaigns.");
-          return;
-        }
-        if (id !== campaignId) {
-          setCampaignId(id);
-          setLead(null);
-          resetCall();
-        }
-      },
-      lead,
-      openLead,
-      setAfterWrap: (fn) => {
-        afterWrap.current = fn;
-      },
-    }),
-    [open, phase, busy, campaignId, lead, openLead, resetCall],
-  );
 
   const elapsed = connectedAt === null ? 0 : Math.round((now - connectedAt) / 1000);
   const ringing = startedAt === null ? 0 : Math.round((now - startedAt) / 1000);
@@ -579,7 +641,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const locked = callProgressLocked(phase, busy);
 
   const setField = (key: keyof typeof emptyFields, value: string): void => {
-    setFields((f) => ({ ...f, [key]: value }));
+    fieldsRef.current = { ...fieldsRef.current, [key]: value };
+    setFields(fieldsRef.current);
+    setDirty(true);
+    setSaveStatus("Unsaved changes");
     if (key !== "phone") {
       setErrors((e) => {
         const { [key]: _removed, ...next } = e;
@@ -617,54 +682,29 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     setDigits((current) => (current + key).slice(-20));
   };
 
-  return (
-    <SoftphoneContext.Provider value={api}>
-      <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1">{children}</div>
-        {open ? (
-          <aside
-            aria-label="Softphone"
-            className="fixed right-0 top-14 z-30 flex h-[calc(100dvh-3.5rem)] w-[380px] max-w-full shrink-0 flex-col border-l bg-card xl:sticky xl:z-auto"
-          >
-            <div className="flex items-center justify-between border-b px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Phone className="size-4 text-primary" />
-                <span className="text-sm font-semibold">Softphone</span>
-                <PhaseBadge phase={phase} answered={answered} />
-              </div>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="Close softphone"
-                disabled={locked}
-                onClick={() => {
-                  setOpen(false);
-                }}
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
-            <div className="border-b px-4 py-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => {
-                  setLineOpen(true);
-                }}
-              >
-                <Cable
-                  className={cn("size-4", sip.status === "registered" ? "text-success" : "")}
-                />
-                {sipStatusLabel(sip.status)}
-                {sip.status === "registered" && sip.settings !== null ? (
-                  <span className="ml-auto max-w-32 truncate text-xs text-muted-foreground">
-                    {sip.settings.username}@{sip.settings.domain}
-                  </span>
-                ) : null}
-              </Button>
-            </div>
-            <div className="flex-1 overflow-y-auto">
+  const dialContact = async (contact: Lead): Promise<boolean> => {
+    if (callProgressLocked(phase, busy)) { toast.warning("Finish your current call and disposition first."); return false; }
+    resetCall(); loadLead(contact); setOpen(true);
+    if (contact.is_dnc) { toast.warning("Review the DNC warning and confirm documented consent before calling."); return false; }
+    const started = await startCall(contact, fieldsFrom(contact));
+    return started;
+  };
+
+  useEffect(() => {
+    if (phase === "wrap_up" && callId !== null && location.pathname !== "/call-wrap-up") {
+      void navigate({ to: "/call-wrap-up" });
+    }
+  }, [phase, callId, location.pathname, navigate]);
+  useBlocker({ shouldBlockFn: ({ next }) => locked && next.pathname !== "/call-wrap-up" && next.pathname !== "/dialer", enableBeforeUnload: locked || dirty });
+  useEffect(() => {
+    let timer: number | null = null;
+    if (dirty && lead !== null && saveStatus !== "Save failed — retry" && saveStatus !== "Saving…") { timer = window.setTimeout(() => { void saveDetails(); }, 600); }
+    return () => { if (timer !== null) { window.clearTimeout(timer); } };
+  }, [dirty, lead, fields, saveStatus, saveDetails]);
+
+  const workspace = (
+    <div className="min-w-0">
+      <Button variant="outline" className="mb-3" disabled={locked} onClick={() => { setLineOpen(true); }}><Cable className="size-4" />{sipStatusLabel(sip.status)}</Button>
               {lead === null ? (
                 <div className="space-y-3 p-4">
                   {campaignId === null || userId === null ? (
@@ -693,14 +733,14 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                         userId={userId}
                         leads={contacts.data ?? []}
                         locked={locked}
-                        onContact={openLead}
+                        onContact={(contact) => { void dialContact(contact); }}
                       />
                     </>
                   )}
                 </div>
               ) : (
-                <div className="space-y-4 p-4">
-                  <div>
+                <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
+                  <div className="lg:col-span-2">
                     <p className="text-lg font-semibold leading-tight">{fullName(lead)}</p>
                     <p className="text-sm text-muted-foreground">
                       {lead.company === "" ? "Unknown company" : lead.company}
@@ -758,10 +798,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                     </div>
                   ) : null}
 
-                  {phase === "idle" ? (
+                  {lead === null ? null : (
                     <div className="space-y-3">
                       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Verify prospect · all required
+                        Contact details · complete before wrap-up
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         <Field
@@ -825,8 +865,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                           role="alert"
                           className="flex items-center gap-1.5 text-xs font-medium text-destructive"
                         >
-                          <AlertTriangle className="size-3.5" /> Calling is blocked until all five
-                          prospect fields are filled.
+                          <AlertTriangle className="size-3.5" /> Complete all five prospect fields before saving the disposition.
                         </p>
                       ) : null}
                       {gate === null ? null : (
@@ -841,6 +880,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                             : "PBX calling is paused. Reconnect or switch to the simulated line."}
                         </p>
                       ) : null}
+                      <p role="status" className="text-xs text-muted-foreground">{saveStatus}</p>
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
@@ -857,17 +897,17 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                         >
                           <Save className="size-4" /> Save
                         </Button>
-                        <Button
+                        {phase === "idle" ? <Button
                           className="flex-[2] bg-success text-success-foreground hover:bg-success/90"
                           disabled={busy || sip.status === "connecting"}
                           onClick={() => void startCall()}
                         >
                           <Phone className="size-4" />
                           {sip.status === "registered" ? "Call via PBX" : "Call"}
-                        </Button>
+                        </Button> : null}
                       </div>
                     </div>
-                  ) : null}
+                  )}
 
                   {phase === "ringing" || phase === "live" ? (
                     <div className="space-y-4">
@@ -927,7 +967,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                           icon={<Grid3x3 className="size-4" />}
                         />
                       </div>
-                      {showPad ? (
+                      {phase === "ringing" || phase === "live" ? (
                         <Keypad
                           onKey={sendKey}
                           onClear={() => {
@@ -962,8 +1002,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                   {phase === "wrap_up" ? (
                     <div className="space-y-3">
                       <div className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
-                        Call ended. Log a disposition and notes to continue.
+                        Call ended. Complete contact details, notes and disposition to continue.
                       </div>
+                      <p role="status" className="text-sm">Recording: {recordingStatus}{recordingStatus === "unavailable" ? " — no conversation audio available" : ""}</p>
+                      {recordingStatus === "failed" && callId !== null ? <Button variant="outline" onClick={() => { void uploadRecording(callId); }}>Retry recording upload</Button> : null}
                       <fieldset className="space-y-1.5">
                         <legend className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                           Disposition
@@ -1045,51 +1087,21 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                 </div>
               )}
             </div>
-            <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">
-              {sip.status === "registered"
-                ? "Live SIP line · audio and call signaling through your PBX"
-                : sip.status === "disconnected"
-                  ? "Simulated line · connect a PBX for live calls"
-                  : "SIP line not ready · live calling is paused"}
-            </p>
-          </aside>
-        ) : null}
-        {lineOpen ? (
-          <SipConnectionDialog
-            onClose={() => {
-              setLineOpen(false);
-            }}
-          />
-        ) : null}
-      </div>
-    </SoftphoneContext.Provider>
   );
-}
-
-function PhaseBadge({ phase, answered }: { phase: Phase; answered: boolean }): JSX.Element | null {
-  if (phase === "idle") {
-    return null;
-  }
-  const label =
-    phase === "ringing"
-      ? "Dialing"
-      : phase === "live"
-        ? answered
-          ? "Live"
-          : "Voicemail"
-        : "Wrap-up";
-  return (
-    <span
-      className={cn(
-        "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase",
-        phase === "wrap_up"
-          ? "bg-warning text-warning-foreground"
-          : "bg-success text-success-foreground",
-      )}
-    >
-      {label}
-    </span>
-  );
+  const api: SoftphoneApi = {
+    open, phase, locked, campaignId, lead, callId, workspace, dialContact, openLead,
+    setOpen: (value) => { if (!value && locked) { toast.warning("Disconnect and save the disposition before closing."); return; } setOpen(value); },
+    selectCampaign: (id) => { if (locked) { toast.warning("Finish this call first."); return; } if (id !== campaignId) { setCampaignId(id); setLead(null); resetCall(); } },
+    setAfterWrap: (fn) => { afterWrap.current = fn; },
+  };
+  const inline = location.pathname === "/dialer" || location.pathname === "/call-wrap-up";
+  return <SoftphoneContext.Provider value={api}>
+    <div className="flex min-h-0 flex-1"><div className="min-w-0 flex-1">{children}</div>
+    {open && !inline ? <aside aria-label="Softphone" className="fixed right-0 top-14 z-30 h-[calc(100dvh-3.5rem)] w-[380px] max-w-full overflow-y-auto border-l bg-card">
+      <div className="flex items-center justify-between border-b p-4"><span className="font-semibold">Softphone</span><Button variant="ghost" size="icon" aria-label="Close softphone" disabled={locked} onClick={() => { setOpen(false); }}><X className="size-4" /></Button></div>{workspace}
+    </aside> : null}</div>
+    {lineOpen ? <SipConnectionDialog onClose={() => { setLineOpen(false); }} /> : null}
+  </SoftphoneContext.Provider>;
 }
 
 function Field({
@@ -1157,7 +1169,6 @@ function CtlButton({
   );
 }
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
 function Keypad({
   onKey,
@@ -1168,17 +1179,17 @@ function Keypad({
 }): JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-1.5">
-      {KEYS.map((k) => (
+      {TOUCH_KEYS.map(({ digit: k, letters }) => (
         <Button
           key={k}
           variant="outline"
-          className="h-10 font-mono text-base"
+          className="h-14 flex-col gap-0 font-mono text-base"
           onClick={() => {
             onKey(k);
           }}
           aria-label={`Key ${k}`}
         >
-          {k}
+          <span>{k}</span><span className="text-[10px] tracking-widest">{letters || " "}</span>
         </Button>
       ))}
       <Button variant="ghost" className="col-span-3 h-8 text-xs" onClick={onClear}>

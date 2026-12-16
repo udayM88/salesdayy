@@ -33,7 +33,7 @@ export const analyzeCall = createServerFn({ method: "POST" })
       .eq("call_id", call.id)
       .single();
     if (readError !== null || review === null || review.recording_path === null) {
-      throw new Error("Upload a real call recording first.");
+      throw new Error("No automatic conversation recording is available for this call.");
     }
     if (data.stage === "transcribe" && review.transcript !== "") {
       return { error: null };
@@ -67,6 +67,8 @@ export const analyzeCall = createServerFn({ method: "POST" })
         if (downloadError !== null || blob === null) {
           throw new Error("Recording could not be read.");
         }
+        if (blob.size < 1024) { throw new Error("Recording is too short to transcribe."); }
+        if (blob.size > 25 * 1024 * 1024) { throw new Error("Recording exceeds the transcription size limit; the original audio is preserved."); }
         const stream = await transcribeAudioStream({
           model: "openai/gpt-transcribe",
           file: new File([blob], review.recording_path.split("/").at(-1) ?? "call.wav", {

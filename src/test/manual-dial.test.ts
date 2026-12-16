@@ -25,6 +25,9 @@ function contact(id: string, campaign: string, owner: string): Lead {
     status: "new",
     is_dnc: false,
     callback_at: null,
+    callback_state: "none",
+    callback_reason: "",
+    callback_claimed_at: null,
     last_called_at: null,
     created_at: "2026-12-16T00:00:00Z",
     updated_at: "2026-12-16T00:00:00Z",
@@ -47,7 +50,7 @@ describe("campaign-first manual dialing", () => {
     expect(matchingDialContact([contact("a", "c1", "u1")], "+12025550101")?.id).toBe("a");
     expect(matchingDialContact([contact("a", "c1", "u1")], "999")).toBeNull();
   });
-  it("requires first name, last name, job title, company and LinkedIn before calling", () => {
+  it("requires first name, last name, job title, company and LinkedIn before completing wrap-up", () => {
     const valid = contact("a", "c1", "u1");
     expect(dialProspectErrors(valid)).toEqual({});
     expect(

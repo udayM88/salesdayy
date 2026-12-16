@@ -1,7 +1,9 @@
+import { useMe } from "@/hooks/use-auth";
+import { canDownloadAudio } from "@/lib/touch-tone";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, FileText, LoaderCircle, Sparkles, Upload } from "lucide-react";
+import { Download, FileText, LoaderCircle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -25,7 +27,8 @@ export function CallReview({
 }): React.JSX.Element {
   const qc = useQueryClient();
   const analyze = useServerFn(analyzeCall);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const { me } = useMe();
+  const audioDownloadAllowed = canDownloadAudio(me?.role === "admin");
   const audio = useRef<HTMLAudioElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -74,50 +77,6 @@ export function CallReview({
   const processing = busy || review.data?.analysis_status === "processing";
   const filename = `${callId}_call`;
 
-  const upload = async (file: File): Promise<void> => {
-    if (
-      file.size > 25 * 1024 * 1024 ||
-      file.size === 0 ||
-      !/\.(mp3|wav|m4a|webm|ogg|mp4|flac)$/iu.test(file.name)
-    ) {
-      setError("Choose a non-empty MP3, WAV, M4A, WebM, OGG, MP4 or FLAC recording up to 25 MB.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    setProgress("Saving recording…");
-    try {
-      const recordingPath = `${callId}/${crypto.randomUUID()}.${file.name.split(".").at(-1)?.toLowerCase() ?? "wav"}`;
-      const { error: uploadError } = await supabase.storage
-        .from("call-recordings")
-        .upload(recordingPath, file, {
-          contentType: file.type.startsWith("audio/") ? file.type : "audio/mp4",
-        });
-      if (uploadError !== null) {
-        throw uploadError;
-      }
-      const saveReview =
-        review.data === null || review.data === undefined
-          ? supabase.from("call_reviews").insert({ call_id: callId, recording_path: recordingPath })
-          : supabase
-              .from("call_reviews")
-              .update({ recording_path: recordingPath })
-              .eq("call_id", callId);
-      const { error: saveError } = await saveReview.select("call_id").single();
-      if (saveError !== null) {
-        throw saveError;
-      }
-      await qc.invalidateQueries({ queryKey: ["call-review", callId] });
-      await qc.invalidateQueries({ queryKey: ["call-reviews"] });
-      toast.success("Recording saved privately.");
-    } catch {
-      setError("Couldn't save the recording. Refresh and try again.");
-    } finally {
-      setBusy(false);
-      setProgress("");
-    }
-  };
-
   const run = async (): Promise<void> => {
     setBusy(true);
     setError(null);
@@ -150,7 +109,7 @@ export function CallReview({
     }
   };
   const downloadAudio = async (): Promise<void> => {
-    if (path === null) {
+    if (path === null || !audioDownloadAllowed) {
       return;
     }
     const { data, error: downloadError } = await supabase.storage
@@ -196,27 +155,7 @@ export function CallReview({
                     : "AI reviewed"}
               </span>
               <div className="ml-auto flex flex-wrap gap-2">
-                {path === null ? (
-                  <Button
-                    disabled={busy}
-                    onClick={() => {
-                      fileInput.current?.click();
-                    }}
-                  >
-                    <Upload className="size-4" />
-                    Upload recording
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void downloadAudio();
-                    }}
-                  >
-                    <Download className="size-4" />
-                    Audio
-                  </Button>
-                )}
+                {path !== null && audioDownloadAllowed ? <Button variant="outline" onClick={() => { void downloadAudio(); }}><Download className="size-4" />Audio</Button> : null}
                 <Button
                   disabled={path === null || processing || audit !== null}
                   onClick={() => {
@@ -235,20 +174,6 @@ export function CallReview({
                       : "Transcribe & audit"}
                 </Button>
               </div>
-              <input
-                ref={fileInput}
-                aria-label="Upload call recording"
-                type="file"
-                accept=".mp3,.wav,.m4a,.webm,.ogg,.mp4,.flac"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file !== undefined) {
-                    void upload(file);
-                  }
-                  event.target.value = "";
-                }}
-              />
             </div>
             {error !== null || (review.data?.analysis_error ?? null) !== null ? (
               <p role="alert" className="text-sm text-destructive">
@@ -258,9 +183,9 @@ export function CallReview({
             {path === null ? (
               <div className="py-8 text-center">
                 <FileText className="mx-auto mb-3 size-8 text-muted-foreground" />
-                <h3 className="font-medium">No conversation recording attached</h3>
+                <h3 className="font-medium">No conversation recording available</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Simulated dialer tones are not a conversation recording.
+                  {review.data?.recording_error ?? "Recordings are captured automatically on real PBX calls. Simulated calls and unanswered calls without media have no conversation recording."}
                 </p>
               </div>
             ) : playback.isError ? (
@@ -270,6 +195,8 @@ export function CallReview({
                 ref={audio}
                 aria-label="Call recording"
                 controls
+                controlsList={audioDownloadAllowed ? undefined : "nodownload"}
+                onContextMenu={audioDownloadAllowed ? undefined : (event) => { event.preventDefault(); }}
                 preload="metadata"
                 src={playback.data}
                 className="w-full"

@@ -127,7 +127,10 @@ export type Database = {
           analysis_status: string
           audit: Json | null
           call_id: string
+          recording_error: string | null
           recording_path: string | null
+          recording_source: string
+          recording_status: string
           segments: NonNullable<Json>
           transcript: string
           updated_at: string
@@ -138,7 +141,10 @@ export type Database = {
           analysis_status?: string
           audit?: Json | null
           call_id: string
+          recording_error?: string | null
           recording_path?: string | null
+          recording_source?: string
+          recording_status?: string
           segments?: NonNullable<Json>
           transcript?: string
           updated_at?: string
@@ -148,7 +154,10 @@ export type Database = {
           analysis_status?: string
           audit?: Json | null
           call_id?: string
+          recording_error?: string | null
           recording_path?: string | null
+          recording_source?: string
+          recording_status?: string
           segments?: NonNullable<Json>
           transcript?: string
           updated_at?: string
@@ -412,6 +421,9 @@ export type Database = {
         Row: {
           assigned_to: string | null
           callback_at: string | null
+          callback_claimed_at: string | null
+          callback_reason: string
+          callback_state: string
           campaign_id: string
           company: string
           created_at: string
@@ -432,6 +444,9 @@ export type Database = {
         Insert: {
           assigned_to?: string | null
           callback_at?: string | null
+          callback_claimed_at?: string | null
+          callback_reason?: string
+          callback_state?: string
           campaign_id: string
           company?: string
           created_at?: string
@@ -451,6 +466,9 @@ export type Database = {
         Update: {
           assigned_to?: string | null
           callback_at?: string | null
+          callback_claimed_at?: string | null
+          callback_reason?: string
+          callback_state?: string
           campaign_id?: string
           company?: string
           created_at?: string
@@ -627,6 +645,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_callback: {
+        Args: { _expected_at: string; _lead_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -636,6 +658,14 @@ export type Database = {
       }
       has_workspace_access: { Args: { _user_id: string }; Returns: boolean }
       set_demo_access: { Args: { _enabled: boolean }; Returns: undefined }
+      shift_call_metrics: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          avg_talk: number
+          calls: number
+          connected: number
+        }[]
+      }
     }
     Enums: {
       agent_status: "offline" | "available" | "on_break" | "on_call"

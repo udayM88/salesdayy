@@ -71,6 +71,13 @@
       "when": 1797430198294,
       "tag": "0009_owner_role_exclusivity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797436435757,
+      "tag": "0010_connection_first_calls_and_scheduled_callbacks",
+      "breakpoints": true
     }
   ]
 }

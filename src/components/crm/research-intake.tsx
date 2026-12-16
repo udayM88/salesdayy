@@ -52,7 +52,7 @@ export function ResearchIntake(): React.JSX.Element {
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             Save research now, even if incomplete. First name, last name, job title and LinkedIn
-            must be verified before calling.
+            must be completed before finishing call wrap-up.
           </p>
           <form
             className="space-y-3"

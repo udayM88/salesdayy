@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ScheduleCall } from "@/components/crm/schedule-call";
 import { useSoftphone } from "@/components/crm/softphone";
 import { Empty, LeadStatusBadge, PageHeader } from "@/components/crm/page-bits";
 import { useMe } from "@/hooks/use-auth";
@@ -61,6 +62,7 @@ function LeadsPage(): React.JSX.Element {
   const [search, setSearch] = useState("");
   const [campaign, setCampaign] = useState(ALL);
   const [status, setStatus] = useState(ALL);
+  const [scheduleFilter, setScheduleFilter] = useState("all");
   const [owner, setOwner] = useState(ALL);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [assignTo, setAssignTo] = useState("");
@@ -79,6 +81,7 @@ function LeadsPage(): React.JSX.Element {
       if (campaign !== ALL && l.campaign_id !== campaign) {
         return false;
       }
+      if (scheduleFilter !== "all" && l.callback_state !== scheduleFilter) { return false; }
       if (status !== ALL && l.status !== status) {
         return false;
       }
@@ -95,7 +98,7 @@ function LeadsPage(): React.JSX.Element {
         .toLowerCase()
         .includes(q);
     });
-  }, [leads.data, search, campaign, status, owner]);
+  }, [leads.data, search, campaign, status, owner, scheduleFilter]);
 
   const toggle = (id: string): void => {
     setSelected((prev) => {
@@ -286,6 +289,7 @@ function LeadsPage(): React.JSX.Element {
             ))}
           </SelectContent>
         </Select>
+        {isAdmin ? null : <select aria-label="Scheduled call filter" className="h-10 rounded-md border bg-background px-3 text-sm" value={scheduleFilter} onChange={(event) => { setScheduleFilter(event.target.value); }}><option value="all">All contacts</option><option value="scheduled">Scheduled calls</option><option value="missed">Missed calls</option></select>}
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-40">
             <SelectValue />
@@ -390,6 +394,7 @@ function LeadsPage(): React.JSX.Element {
                 {isAdmin ? <th className="px-3 py-2">Assigned</th> : null}
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Last called</th>
+                <th className="px-3 py-2">Scheduled call</th>
                 {isAdmin ? null : <th className="px-3 py-2" />}
               </tr>
             </thead>
@@ -428,18 +433,21 @@ function LeadsPage(): React.JSX.Element {
                       ? "Never"
                       : new Date(l.last_called_at).toLocaleString()}
                   </td>
+                  <td className="px-3 py-2 text-xs">{l.callback_at === null ? "—" : <><p>{new Date(l.callback_at).toLocaleString()}</p><p className={l.callback_state === "missed" ? "text-destructive" : "text-muted-foreground"}>{l.callback_state}</p>{l.callback_reason === "" ? null : <p>{l.callback_reason}</p>}</>}</td>
                   {isAdmin ? null : (
                     <td className="px-3 py-2 text-right">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          softphone.openLead(l);
+                          if (!softphone.locked) { softphone.selectCampaign(l.campaign_id); void softphone.dialContact(l); }
                         }}
                       >
                         <Phone className="size-3.5" />
-                        Open
+                        {l.callback_state === "missed" ? "Retry call" : "Call now"}
                       </Button>
+                      <ScheduleCall lead={l} label={["scheduled", "missed"].includes(l.callback_state) ? "Reschedule" : "Schedule call"} />
+                      {l.callback_state === "scheduled" ? <Button size="sm" variant="ghost" onClick={() => { void supabase.from("leads").update({ callback_state: "cancelled", callback_reason: "Cancelled by agent" }).eq("id", l.id).then(async ({ error }) => { if (error !== null) { toast.error("Could not cancel scheduled call."); } await qc.invalidateQueries({ queryKey: ["leads"] }); return null; }); }}>Cancel schedule</Button> : null}
                     </td>
                   )}
                 </tr>
