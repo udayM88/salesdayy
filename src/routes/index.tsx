@@ -106,7 +106,7 @@ function SignInPage(): React.JSX.Element {
             Every prospect verified.
           </h2>
           <p className="max-w-sm text-sm opacity-80">
-            Campaign batches, a browser softphone with strict pre-call checks, shift tracking and
+            Campaign batches, a browser softphone with required call wrap-up, shift tracking and
             live supervision in one console.
           </p>
         </div>

@@ -283,7 +283,10 @@ export function SipProvider({
         },
         sendDtmf: (tone) => inviter.sessionDescriptionHandler?.sendDtmf(tone) ?? false,
         end: async () => {
-          if (inviter.state === SessionState.Initial || inviter.state === SessionState.Establishing) {
+          if (
+            inviter.state === SessionState.Initial ||
+            inviter.state === SessionState.Establishing
+          ) {
             await inviter.cancel();
           } else if (inviter.state === SessionState.Established) {
             await inviter.bye();
@@ -343,10 +346,7 @@ export function SipConnectionDialog({ onClose }: { onClose: () => void }): JSX.E
       setFormError(null);
     } catch (disconnectError) {
       setFormError(
-        errorMessage(
-          errorSchema.safeParse(disconnectError).data,
-          "Couldn't disconnect the PBX.",
-        ),
+        errorMessage(errorSchema.safeParse(disconnectError).data, "Couldn't disconnect the PBX."),
       );
     }
   };
@@ -369,7 +369,9 @@ export function SipConnectionDialog({ onClose }: { onClose: () => void }): JSX.E
           </DialogDescription>
         </DialogHeader>
         <details className="rounded-md border bg-muted/40 px-3 py-2 text-xs">
-          <summary className="cursor-pointer font-medium">Using 3CX? Check compatibility first</summary>
+          <summary className="cursor-pointer font-medium">
+            Using 3CX? Check compatibility first
+          </summary>
           <div className="mt-2 space-y-1.5 text-muted-foreground">
             <p>
               3CX does not generally support direct third-party WebRTC registration. Connect a
@@ -380,7 +382,10 @@ export function SipConnectionDialog({ onClose }: { onClose: () => void }): JSX.E
               <li>The gateway provides a WSS URL, SIP domain and extension credentials.</li>
               <li>Its TLS certificate must be trusted by your browser.</li>
               <li>WebRTC media (DTLS-SRTP) and microphone access must be allowed.</li>
-              <li>Do not use your 3CX web-client password unless the gateway administrator confirms it.</li>
+              <li>
+                Do not use your 3CX web-client password unless the gateway administrator confirms
+                it.
+              </li>
             </ul>
           </div>
         </details>
@@ -453,7 +458,10 @@ export function SipConnectionDialog({ onClose }: { onClose: () => void }): JSX.E
             accounts need a WebRTC gateway such as Asterisk, FreeSWITCH or Kamailio.
           </p>
           {formError !== null || sip.error !== null ? (
-            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <p
+              role="alert"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
               {formError ?? sip.error}
             </p>
           ) : null}
@@ -461,12 +469,21 @@ export function SipConnectionDialog({ onClose }: { onClose: () => void }): JSX.E
             {sip.status === "disconnected" ? (
               <span />
             ) : (
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => void disconnect()}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => void disconnect()}
+              >
                 Use simulated line
               </Button>
             )}
             <Button type="submit" disabled={busy}>
-              {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Cable className="size-4" />}
+              {busy ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Cable className="size-4" />
+              )}
               {busy ? "Registering…" : "Connect & register"}
             </Button>
           </div>

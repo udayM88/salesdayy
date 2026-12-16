@@ -45,7 +45,11 @@ function DashboardPage(): React.JSX.Element {
   const bdrs = useBdrs();
   const leads = useLeads();
   if (me?.role !== "admin") {
-    return me === null || me === undefined ? <AdminOnly /> : <AgentDashboard userId={me.profile.id} />;
+    return me === null || me === undefined ? (
+      <AdminOnly />
+    ) : (
+      <AgentDashboard userId={me.profile.id} />
+    );
   }
   const all = calls.data ?? [];
   const totals = callStats(all);

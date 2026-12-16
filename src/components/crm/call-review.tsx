@@ -155,7 +155,17 @@ export function CallReview({
                     : "AI reviewed"}
               </span>
               <div className="ml-auto flex flex-wrap gap-2">
-                {path !== null && audioDownloadAllowed ? <Button variant="outline" onClick={() => { void downloadAudio(); }}><Download className="size-4" />Audio</Button> : null}
+                {path !== null && audioDownloadAllowed ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void downloadAudio();
+                    }}
+                  >
+                    <Download className="size-4" />
+                    Audio
+                  </Button>
+                ) : null}
                 <Button
                   disabled={path === null || processing || audit !== null}
                   onClick={() => {
@@ -185,7 +195,8 @@ export function CallReview({
                 <FileText className="mx-auto mb-3 size-8 text-muted-foreground" />
                 <h3 className="font-medium">No conversation recording available</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {review.data?.recording_error ?? "Recordings are captured automatically on real PBX calls. Simulated calls and unanswered calls without media have no conversation recording."}
+                  {review.data?.recording_error ??
+                    "Recordings are captured automatically on real PBX calls. Simulated calls and unanswered calls without media have no conversation recording."}
                 </p>
               </div>
             ) : playback.isError ? (
@@ -196,7 +207,13 @@ export function CallReview({
                 aria-label="Call recording"
                 controls
                 controlsList={audioDownloadAllowed ? undefined : "nodownload"}
-                onContextMenu={audioDownloadAllowed ? undefined : (event) => { event.preventDefault(); }}
+                onContextMenu={
+                  audioDownloadAllowed
+                    ? undefined
+                    : (event) => {
+                        event.preventDefault();
+                      }
+                }
                 preload="metadata"
                 src={playback.data}
                 className="w-full"

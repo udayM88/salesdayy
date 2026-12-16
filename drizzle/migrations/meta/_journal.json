@@ -78,6 +78,13 @@
       "when": 1797436435757,
       "tag": "0010_connection_first_calls_and_scheduled_callbacks",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797439030303,
+      "tag": "0011_tighten_call_ownership_check",
+      "breakpoints": true
     }
   ]
 }

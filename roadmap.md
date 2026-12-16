@@ -4,7 +4,7 @@
 - [x] Transcript, JSON, PDF and audio downloads; admin bulk review JSON export.
 - [x] Verify agent/admin access, real speech analysis, saved results, downloads and mobile layout.
 
-Recording source: uploaded conversations; the existing simulated dialer has no real two-party audio. Timestamp playback appears only when the transcription service supplies segments.
+Recording source: automatic SIP/WebRTC conversations; old uploaded recordings remain accessible, but manual call upload is removed. Simulated calls have no real two-party audio. Timestamp playback appears only when the transcription service supplies segments.
 
 # Phase 2
 - [x] Personal/shared voicemail library with upload, preview, download and management.
@@ -31,7 +31,7 @@ Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) an
 - [x] Word transcript downloads for own/admin call reviews.
 - [x] Exercise intake, permissions, QA and exports; run lint and tests.
 
-- [ ] Automatic PBX recording capture — awaiting a compatible live recording source; private upload, playback and downloads are verified.
+- [x] Automatic browser PBX recording capture and upload retry; live PBX verification remains under Connection-first agent workspace.
 
 # Team and campaign resources
 - [x] Admin email invitations with Admin/BDR role assignment and first-sign-in password setup.
@@ -52,9 +52,9 @@ Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) an
 - [x] Lock campaign/record changes through disconnection and saved disposition; desktop/mobile browser checks and 34 tests passed.
 
 # Connection-first agent workspace
-- [ ] Unified alphabet keypad and connection-first inline contact form with full-page wrap-up.
-- [ ] Personal shift dashboard and inline live campaign resources.
-- [ ] Scheduled callbacks with countdown, atomic claims and missed-call recovery.
-- [ ] Automatic SIP recording, private playback, admin audio downloads and agent transcript exports.
-- [ ] Exercise complete workflows, tests, lint and preview checks.
+- [x] Unified alphabet keypad and connection-first inline contact form with full-page wrap-up.
+- [x] Personal shift dashboard and inline live campaign resources.
+- [x] Scheduled callbacks with countdown, atomic claims and missed-call recovery.
+- [x] Automatic SIP recording, private playback, admin audio downloads and agent transcript exports.
+- [x] Exercise complete agent workflows, controlled-clock auto-calls, recording access/export, all 44 tests, lint and build checks.
 - [ ] Verify real PBX audio/DTMF/recording — needs a working compatible PBX account.

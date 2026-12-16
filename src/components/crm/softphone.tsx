@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Link, useNavigate, useLocation, useBlocker } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,7 +14,6 @@ import {
   Cable,
   Delete,
   Ear,
-  Grid3x3,
   Headphones,
   ExternalLink,
   Mic,
@@ -122,7 +114,9 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const [saveStatus, setSaveStatus] = useState("Saved");
   const [dirty, setDirty] = useState(false);
   const fieldsRef = useRef(emptyFields);
-  useEffect(() => { fieldsRef.current = fields; });
+  useEffect(() => {
+    fieldsRef.current = fields;
+  });
   const sip = useSipPhone();
   const { me } = useMe();
   const userId = me?.profile.id ?? null;
@@ -144,7 +138,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const [answered, setAnswered] = useState(false);
   const [muted, setMuted] = useState(false);
   const [held, setHeld] = useState(false);
-  const [showPad, setShowPad] = useState(false);
   const [digits, setDigits] = useState("");
   const [busy, setBusy] = useState(false);
   const [disposition, setDisposition] = useState<Disposition | null>(null);
@@ -175,7 +168,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     setAnswered(false);
     setMuted(false);
     setHeld(false);
-    setShowPad(false);
     setDigits("");
     setDisposition(null);
     setNotes("");
@@ -247,12 +239,28 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       setCallId(pending.id);
       setAnswered(pending.connected);
       setStartedAt(new Date(pending.started_at).getTime());
-      const { data: savedReview } = await supabase.from("call_reviews").select("recording_status,recording_source").eq("call_id", pending.id).maybeSingle();
+      const { data: savedReview } = await supabase
+        .from("call_reviews")
+        .select("recording_status,recording_source")
+        .eq("call_id", pending.id)
+        .maybeSingle();
       setRecordingStatus(savedReview?.recording_status ?? "unavailable");
-      if (savedReview?.recording_source === "sip" && ["recording", "uploading", "failed"].includes(savedReview.recording_status)) {
-        await supabase.from("call_reviews").update({ recording_status: "unavailable", recording_error: "Browser session ended before recording reached Cloud; missing audio cannot be recovered." }).eq("call_id", pending.id);
+      if (
+        savedReview?.recording_source === "sip" &&
+        ["recording", "uploading", "failed"].includes(savedReview.recording_status)
+      ) {
+        await supabase
+          .from("call_reviews")
+          .update({
+            recording_status: "unavailable",
+            recording_error:
+              "Browser session ended before recording reached Cloud; missing audio cannot be recovered.",
+          })
+          .eq("call_id", pending.id);
         setRecordingStatus("unavailable");
-        toast.error("The previous recording was not saved before the browser closed. Missing audio cannot be recovered.");
+        toast.error(
+          "The previous recording was not saved before the browser closed. Missing audio cannot be recovered.",
+        );
       }
       setPhase("wrap_up");
       setOpen(true);
@@ -328,30 +336,62 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       return false;
     }
     setLead(data);
-    setSaveStatus("Saved");
-    setDirty(false);
+    const current = fieldsRef.current;
+    const unchanged =
+      current.first_name.trim() === data.first_name &&
+      current.last_name.trim() === data.last_name &&
+      current.job_title.trim() === data.job_title &&
+      current.company.trim() === data.company &&
+      current.linkedin_url.trim() === data.linkedin_url;
+    setSaveStatus(unchanged ? "Saved" : "Unsaved changes");
+    setDirty(!unchanged);
     await qc.invalidateQueries({ queryKey: ["leads"] });
     return true;
   }, [lead, qc]);
 
   const uploadRecording = async (id: string): Promise<boolean> => {
     const recording = recordedRef.current;
-    if (recording === null) { return true; }
+    if (recording === null) {
+      return true;
+    }
     setRecordingStatus("uploading");
     recordingPathRef.current ??= `${id}/${crypto.randomUUID()}.${recording.extension}`;
     const path = recordingPathRef.current;
     try {
-      await supabase.from("call_reviews").update({ recording_status: "uploading", recording_error: null }).eq("call_id", id);
-      const { error: uploadError } = await supabase.storage.from("call-recordings").upload(path, recording.blob, { contentType: recording.blob.type });
-      if (uploadError !== null && !uploadError.message.toLowerCase().includes("already exists")) { throw uploadError; }
-      const { error: metadataError } = await supabase.from("call_reviews").update({ recording_path: path, recording_status: "ready", recording_source: "sip", recording_error: null }).eq("call_id", id);
-      if (metadataError !== null) { throw metadataError; }
+      await supabase
+        .from("call_reviews")
+        .update({ recording_status: "uploading", recording_error: null })
+        .eq("call_id", id);
+      const { error: uploadError } = await supabase.storage
+        .from("call-recordings")
+        .upload(path, recording.blob, { contentType: recording.blob.type });
+      if (uploadError !== null && !uploadError.message.toLowerCase().includes("already exists")) {
+        throw uploadError;
+      }
+      const { error: metadataError } = await supabase
+        .from("call_reviews")
+        .update({
+          recording_path: path,
+          recording_status: "ready",
+          recording_source: "sip",
+          recording_error: null,
+        })
+        .eq("call_id", id);
+      if (metadataError !== null) {
+        throw metadataError;
+      }
       await supabase.from("calls").update({ recording_seconds: recording.seconds }).eq("id", id);
       setRecordingStatus("ready");
       return true;
     } catch {
       setRecordingStatus("failed");
-      await supabase.from("call_reviews").update({ recording_status: "failed", recording_error: "Automatic upload failed. Keep this page open and retry." }).eq("call_id", id);
+      await supabase
+        .from("call_reviews")
+        .update({
+          recording_status: "failed",
+          recording_error: "Automatic upload failed. Keep this page open and retry.",
+        })
+        .eq("call_id", id);
       toast.error("Recording upload failed. Keep this page open and retry before moving on.");
       return false;
     }
@@ -410,8 +450,19 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     }
     setPhase("wrap_up");
     if (recorderRef.current !== null) {
-      try { recordedRef.current = await recorderRef.current.stop(); }
-      catch { await supabase.from("call_reviews").update({ recording_status: "unavailable", recording_error: "No recoverable audio was captured." }).eq("call_id", activeCallId); setRecordingStatus("unavailable"); toast.error("The browser could not recover this recording."); }
+      try {
+        recordedRef.current = await recorderRef.current.stop();
+      } catch {
+        await supabase
+          .from("call_reviews")
+          .update({
+            recording_status: "unavailable",
+            recording_error: "No recoverable audio was captured.",
+          })
+          .eq("call_id", activeCallId);
+        setRecordingStatus("unavailable");
+        toast.error("The browser could not recover this recording.");
+      }
       recorderRef.current = null;
       await uploadRecording(activeCallId);
     }
@@ -450,7 +501,15 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     }
     setBusy(true);
     if (sip.status === "registered") {
-      try { await recordingPreflight(); } catch (error) { setBusy(false); toast.error(error instanceof Error ? error.message : "Allow microphone and recording before calling."); return false; }
+      try {
+        await recordingPreflight();
+      } catch (error) {
+        setBusy(false);
+        toast.error(
+          error instanceof Error ? error.message : "Allow microphone and recording before calling.",
+        );
+        return false;
+      }
     }
     const { data: call, error } = await supabase
       .from("calls")
@@ -476,8 +535,17 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     callKindRef.current = sip.status === "registered" ? "sip" : "simulation";
     setCallId(call.id);
     setStartedAt(Date.now());
-    const { error: reviewError } = await supabase.from("call_reviews").insert({ call_id: call.id, recording_source: callKindRef.current, recording_status: "unavailable" });
-    if (reviewError !== null) { toast.error("Could not prepare recording storage."); await endCall(); setBusy(false); return false; }
+    const { error: reviewError } = await supabase.from("call_reviews").insert({
+      call_id: call.id,
+      recording_source: callKindRef.current,
+      recording_status: "unavailable",
+    });
+    if (reviewError !== null) {
+      toast.error("Could not prepare recording storage.");
+      await endCall();
+      setBusy(false);
+      return false;
+    }
     setPhase("ringing");
     setBusy(false);
     stopRing.current = startRingback();
@@ -496,7 +564,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       setAnswered(willAnswer);
       setPhase("live");
       void qc.invalidateQueries({ queryKey: ["calls"] });
-    void qc.invalidateQueries({ queryKey: ["shift-metrics"] });
+      void qc.invalidateQueries({ queryKey: ["shift-metrics"] });
       const { error: connectionError } = await supabase
         .from("calls")
         .update({ connected: willAnswer, connected_at: new Date(at).toISOString() })
@@ -510,12 +578,28 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       try {
         const activeSipCall = await sip.dial(values.phone.trim(), {
           onMedia: (local, remote) => {
-            if (recorderRef.current !== null || endingRef.current) { return; }
+            if (recorderRef.current !== null || endingRef.current) {
+              return;
+            }
             try {
               recorderRef.current = recordConversation(local, remote);
               setRecordingStatus("recording");
-              void supabase.from("call_reviews").update({ recording_status: "recording" }).eq("call_id", call.id).then(({ error: mediaError }) => { if (mediaError !== null) { toast.error("Could not update recording status."); } return null; });
-            } catch { toast.error("Recording could not start. Ending the call to avoid an unrecorded conversation."); void endCall(); }
+              void supabase
+                .from("call_reviews")
+                .update({ recording_status: "recording" })
+                .eq("call_id", call.id)
+                .then(({ error: mediaError }) => {
+                  if (mediaError !== null) {
+                    toast.error("Could not update recording status.");
+                  }
+                  return null;
+                });
+            } catch {
+              toast.error(
+                "Recording could not start. Ending the call to avoid an unrecorded conversation.",
+              );
+              void endCall();
+            }
           },
           onEstablished: () => {
             void confirmConnection(true);
@@ -559,15 +643,26 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     }
     const detailsErrors = dialProspectErrors(fields);
     setErrors(detailsErrors);
-    if (Object.keys(detailsErrors).length > 0) { setWrapError("Complete all five prospect details before finishing."); return; }
-    if (["recording", "uploading", "failed"].includes(recordingStatus)) { setWrapError("Save the automatic recording before continuing."); return; }
-    if (!(await saveDetails())) { return; }
+    if (Object.keys(detailsErrors).length > 0) {
+      setWrapError("Complete all five prospect details before finishing.");
+      return;
+    }
+    if (["recording", "uploading", "failed"].includes(recordingStatus)) {
+      setWrapError("Save the automatic recording before continuing.");
+      return;
+    }
+    if (!(await saveDetails())) {
+      return;
+    }
     const parsed = wrapUpSchema.safeParse({ disposition, notes });
     if (!parsed.success) {
       setWrapError(parsed.error.issues[0]?.message ?? "Choose a disposition");
       return;
     }
-    if (parsed.data.disposition === "callback_requested" && (callbackAt === "" || new Date(callbackAt).getTime() <= Date.now())) {
+    if (
+      parsed.data.disposition === "callback_requested" &&
+      (callbackAt === "" || new Date(callbackAt).getTime() <= Date.now())
+    ) {
       setWrapError("Pick a future callback date and time");
       return;
     }
@@ -594,7 +689,12 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         is_dnc: d === "dnc" ? true : lead.is_dnc,
         last_called_at: new Date().toISOString(),
         callback_at: d === "callback_requested" ? new Date(callbackAt).toISOString() : null,
-        callback_state: d === "callback_requested" ? "scheduled" : lead.callback_state === "claimed" ? "completed" : lead.callback_state,
+        callback_state:
+          d === "callback_requested"
+            ? "scheduled"
+            : ["scheduled", "claimed", "missed"].includes(lead.callback_state)
+              ? "completed"
+              : lead.callback_state,
         callback_reason: "",
         callback_claimed_at: null,
         notes:
@@ -613,17 +713,26 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       void (async () => {
         try {
           const transcribed = await analyze({ data: { callId: finishedId, stage: "transcribe" } });
-          if (transcribed.error !== null) { toast.error(transcribed.error); return; }
+          if (transcribed.error !== null) {
+            toast.error(transcribed.error);
+            return;
+          }
           const audited = await analyze({ data: { callId: finishedId, stage: "audit" } });
-          if (audited.error !== null) { toast.error(audited.error); }
-        } catch { toast.error("Automatic analysis could not finish. Retry from My Calls."); }
-        finally { await qc.invalidateQueries({ queryKey: ["call-reviews"] }); }
+          if (audited.error !== null) {
+            toast.error(audited.error);
+          }
+        } catch {
+          toast.error("Automatic analysis could not finish. Retry from My Calls.");
+        } finally {
+          await qc.invalidateQueries({ queryKey: ["call-reviews"] });
+        }
       })();
     }
     toast.success(`Logged: ${DISPOSITION_LABEL[d]}`);
     resetCall();
     setPhase("idle");
     setLead(null);
+    setOpen(false);
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["leads"] }),
       qc.invalidateQueries({ queryKey: ["calls"] }),
@@ -683,9 +792,17 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   };
 
   const dialContact = async (contact: Lead): Promise<boolean> => {
-    if (callProgressLocked(phase, busy)) { toast.warning("Finish your current call and disposition first."); return false; }
-    resetCall(); loadLead(contact); setOpen(true);
-    if (contact.is_dnc) { toast.warning("Review the DNC warning and confirm documented consent before calling."); return false; }
+    if (callProgressLocked(phase, busy)) {
+      toast.warning("Finish your current call and disposition first.");
+      return false;
+    }
+    resetCall();
+    loadLead(contact);
+    setOpen(true);
+    if (contact.is_dnc) {
+      toast.warning("Review the DNC warning and confirm documented consent before calling.");
+      return false;
+    }
     const started = await startCall(contact, fieldsFrom(contact));
     return started;
   };
@@ -695,413 +812,506 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       void navigate({ to: "/call-wrap-up" });
     }
   }, [phase, callId, location.pathname, navigate]);
-  useBlocker({ shouldBlockFn: ({ next }) => locked && next.pathname !== "/call-wrap-up" && next.pathname !== "/dialer", enableBeforeUnload: locked || dirty });
+  useBlocker({
+    shouldBlockFn: ({ next }) =>
+      locked && next.pathname !== "/call-wrap-up" && next.pathname !== "/dialer",
+    enableBeforeUnload: locked || dirty,
+  });
   useEffect(() => {
     let timer: number | null = null;
-    if (dirty && lead !== null && saveStatus !== "Save failed — retry" && saveStatus !== "Saving…") { timer = window.setTimeout(() => { void saveDetails(); }, 600); }
-    return () => { if (timer !== null) { window.clearTimeout(timer); } };
+    if (
+      dirty &&
+      lead !== null &&
+      saveStatus !== "Save failed — retry" &&
+      saveStatus !== "Saving…"
+    ) {
+      timer = window.setTimeout(() => {
+        void saveDetails();
+      }, 600);
+    }
+    return () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+    };
   }, [dirty, lead, fields, saveStatus, saveDetails]);
 
   const workspace = (
     <div className="min-w-0">
-      <Button variant="outline" className="mb-3" disabled={locked} onClick={() => { setLineOpen(true); }}><Cable className="size-4" />{sipStatusLabel(sip.status)}</Button>
-              {lead === null ? (
-                <div className="space-y-3 p-4">
-                  {campaignId === null || userId === null ? (
-                    <div className="space-y-3 text-sm">
-                      <p>Select a campaign on the Dialer page before calling.</p>
-                      <Button asChild>
-                        <Link
-                          to="/dialer"
-                          onClick={() => {
-                            setOpen(false);
-                          }}
-                        >
-                          Choose campaign
-                        </Link>
-                      </Button>
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-sm font-medium">
-                        {campaigns.data?.find((campaign) => campaign.id === campaignId)?.name ??
-                          "Selected campaign"}
-                      </p>
-                      <ManualDialPad
-                        key={campaignId}
-                        campaignId={campaignId}
-                        userId={userId}
-                        leads={contacts.data ?? []}
-                        locked={locked}
-                        onContact={(contact) => { void dialContact(contact); }}
-                      />
-                    </>
-                  )}
-                </div>
+      <Button
+        variant="outline"
+        className="mb-3"
+        disabled={locked}
+        onClick={() => {
+          setLineOpen(true);
+        }}
+      >
+        <Cable className="size-4" />
+        {sipStatusLabel(sip.status)}
+      </Button>
+      {lead === null ? (
+        <div className="space-y-3 p-4">
+          {campaignId === null || userId === null ? (
+            <div className="space-y-3 text-sm">
+              <p>Select a campaign on the Dialer page before calling.</p>
+              <Button asChild>
+                <Link
+                  to="/dialer"
+                  onClick={() => {
+                    setOpen(false);
+                  }}
+                >
+                  Choose campaign
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm font-medium">
+                {campaigns.data?.find((campaign) => campaign.id === campaignId)?.name ??
+                  "Selected campaign"}
+              </p>
+              <ManualDialPad
+                key={campaignId}
+                campaignId={campaignId}
+                userId={userId}
+                leads={contacts.data ?? []}
+                locked={locked}
+                onContact={(contact) => {
+                  void dialContact(contact);
+                }}
+              />
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
+          <div className="lg:col-span-2">
+            <p className="text-lg font-semibold leading-tight">{fullName(lead)}</p>
+            <p className="text-sm text-muted-foreground">
+              {lead.company === "" ? "Unknown company" : lead.company}
+            </p>
+            <Button variant="outline" size="sm" className="mt-3 w-full" asChild>
+              <Link to="/campaign-library" search={{ campaign: lead.campaign_id }}>
+                <BookOpen className="size-4" /> Campaign script & collateral
+              </Link>
+            </Button>
+          </div>
+
+          {lead.is_dnc && phase === "idle" ? (
+            <div
+              role="alert"
+              className="rounded-md border-2 border-destructive bg-destructive/10 p-3"
+            >
+              <div className="flex items-center gap-2 font-semibold text-destructive">
+                <ShieldAlert className="size-5" /> Do Not Call
+              </div>
+              <p className="mt-1 text-xs">
+                This prospect asked not to be contacted. Calling may breach compliance rules.
+              </p>
+              {dncAck ? (
+                <p className="mt-2 text-xs font-medium text-destructive">
+                  Override confirmed for this call.
+                </p>
               ) : (
-                <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
-                  <div className="lg:col-span-2">
-                    <p className="text-lg font-semibold leading-tight">{fullName(lead)}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {lead.company === "" ? "Unknown company" : lead.company}
-                    </p>
-                    <Button variant="outline" size="sm" className="mt-3 w-full" asChild>
-                      <Link to="/campaign-library" search={{ campaign: lead.campaign_id }}>
-                        <BookOpen className="size-4" /> Campaign script & collateral
-                      </Link>
-                    </Button>
-                  </div>
-
-                  {lead.is_dnc && phase === "idle" ? (
-                    <div
-                      role="alert"
-                      className="rounded-md border-2 border-destructive bg-destructive/10 p-3"
-                    >
-                      <div className="flex items-center gap-2 font-semibold text-destructive">
-                        <ShieldAlert className="size-5" /> Do Not Call
-                      </div>
-                      <p className="mt-1 text-xs">
-                        This prospect asked not to be contacted. Calling may breach compliance
-                        rules.
-                      </p>
-                      {dncAck ? (
-                        <p className="mt-2 text-xs font-medium text-destructive">
-                          Override confirmed for this call.
-                        </p>
-                      ) : (
-                        <div className="mt-2 space-y-2">
-                          <label className="flex items-start gap-2 text-xs">
-                            <Checkbox
-                              checked={dncChecked}
-                              onCheckedChange={(v) => {
-                                setDncChecked(v === true);
-                              }}
-                              aria-label="I have documented consent to call"
-                            />
-                            <span>
-                              I have documented consent to call this prospect and accept
-                              responsibility.
-                            </span>
-                          </label>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            disabled={!dncChecked}
-                            onClick={() => {
-                              setDncAck(true);
-                            }}
-                          >
-                            Confirm DNC override
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-
-                  {lead === null ? null : (
-                    <div className="space-y-3">
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Contact details · complete before wrap-up
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Field
-                          id="sp-first"
-                          label="First name"
-                          value={fields.first_name}
-                          error={errors.first_name}
-                          onChange={(v) => {
-                            setField("first_name", v);
-                          }}
-                        />
-                        <Field
-                          id="sp-last"
-                          label="Last name"
-                          value={fields.last_name}
-                          error={errors.last_name}
-                          onChange={(v) => {
-                            setField("last_name", v);
-                          }}
-                        />
-                      </div>
-                      <Field
-                        id="sp-title"
-                        label="Job title (JT)"
-                        value={fields.job_title}
-                        error={errors.job_title}
-                        onChange={(v) => {
-                          setField("job_title", v);
-                        }}
-                      />
-                      <Field
-                        id="sp-company"
-                        label="Company name"
-                        value={fields.company}
-                        error={errors.company}
-                        onChange={(value) => {
-                          setField("company", value);
-                        }}
-                      />
-                      <Field
-                        id="sp-li"
-                        label="LinkedIn profile URL"
-                        value={fields.linkedin_url}
-                        error={errors.linkedin_url}
-                        placeholder="linkedin.com/in/…"
-                        onChange={(v) => {
-                          setField("linkedin_url", v);
-                        }}
-                      />
-                      <Field
-                        id="sp-phone"
-                        label="Phone"
-                        value={fields.phone}
-                        readOnly
-                        onChange={(v) => {
-                          setField("phone", v);
-                        }}
-                      />
-                      {Object.keys(errors).length > 0 ? (
-                        <p
-                          role="alert"
-                          className="flex items-center gap-1.5 text-xs font-medium text-destructive"
-                        >
-                          <AlertTriangle className="size-3.5" /> Complete all five prospect fields before saving the disposition.
-                        </p>
-                      ) : null}
-                      {gate === null ? null : (
-                        <p className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
-                          {gate}
-                        </p>
-                      )}
-                      {sip.status === "failed" || sip.status === "connecting" ? (
-                        <p className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
-                          {sip.status === "connecting"
-                            ? "Waiting for PBX registration before live calling."
-                            : "PBX calling is paused. Reconnect or switch to the simulated line."}
-                        </p>
-                      ) : null}
-                      <p role="status" className="text-xs text-muted-foreground">{saveStatus}</p>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          className="flex-1"
-                          disabled={busy}
-                          onClick={() => {
-                            void saveDetails().then((ok) => {
-                              if (ok) {
-                                toast.success("Prospect details saved");
-                              }
-                              return ok;
-                            });
-                          }}
-                        >
-                          <Save className="size-4" /> Save
-                        </Button>
-                        {phase === "idle" ? <Button
-                          className="flex-[2] bg-success text-success-foreground hover:bg-success/90"
-                          disabled={busy || sip.status === "connecting"}
-                          onClick={() => void startCall()}
-                        >
-                          <Phone className="size-4" />
-                          {sip.status === "registered" ? "Call via PBX" : "Call"}
-                        </Button> : null}
-                      </div>
-                    </div>
-                  )}
-
-                  {phase === "ringing" || phase === "live" ? (
-                    <div className="space-y-4">
-                      <div className="rounded-lg bg-sidebar p-4 text-center text-sidebar-foreground">
-                        <p className="text-xs uppercase tracking-wide opacity-70">
-                          {phase === "ringing"
-                            ? callKindRef.current === "sip"
-                              ? "Calling via PBX…"
-                              : "Ringing…"
-                            : answered
-                              ? held
-                                ? "On hold"
-                                : "Connected"
-                              : "Voicemail greeting"}
-                        </p>
-                        <p className="mt-1 font-mono text-3xl tabular-nums text-sidebar-accent-foreground">
-                          {formatDuration(phase === "ringing" ? ringing : elapsed)}
-                        </p>
-                        <p className="mt-1 text-xs opacity-70">{fields.phone}</p>
-                        {digits === "" ? null : <p className="mt-1 font-mono text-xs">{digits}</p>}
-                      </div>
-                      {mode === null ? null : (
-                        <p className="flex items-center gap-2 rounded-md bg-info/15 px-3 py-2 text-xs font-medium text-info">
-                          {mode === "listen" ? (
-                            <Ear className="size-3.5" />
-                          ) : (
-                            <Headphones className="size-3.5" />
-                          )}
-                          {mode === "listen"
-                            ? `${supName} is listening`
-                            : mode === "whisper"
-                              ? `${supName} is whispering to you`
-                              : `${supName} joined the call`}
-                        </p>
-                      )}
-                      <div className="grid grid-cols-3 gap-2">
-                        <CtlButton
-                          label={muted ? "Unmute" : "Mute"}
-                          active={muted}
-                          disabled={phase !== "live"}
-                          onClick={toggleMute}
-                          icon={muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-                        />
-                        <CtlButton
-                          label={held ? "Resume" : "Hold"}
-                          active={held}
-                          disabled={phase !== "live" || busy}
-                          onClick={() => void toggleHold()}
-                          icon={held ? <Play className="size-4" /> : <Pause className="size-4" />}
-                        />
-                        <CtlButton
-                          label="Keypad"
-                          active={showPad}
-                          onClick={() => {
-                            setShowPad((p) => !p);
-                          }}
-                          icon={<Grid3x3 className="size-4" />}
-                        />
-                      </div>
-                      {phase === "ringing" || phase === "live" ? (
-                        <Keypad
-                          onKey={sendKey}
-                          onClear={() => {
-                            setDigits("");
-                          }}
-                        />
-                      ) : null}
-                      {phase === "live" && callId !== null && answered ? (
-                        <InCallAssist key={callId} callId={callId} />
-                      ) : null}
-                      {phase === "live" && !answered && callKindRef.current === "simulation" ? (
-                        <VoicemailAssist
-                          disabled={!canPreviewVoicemail(phase, answered, held)}
-                          onWrap={() => {
-                            toast.info(
-                              "Preview finished; no voicemail was delivered on this simulated line.",
-                            );
-                            void endCall();
-                          }}
-                        />
-                      ) : null}
-                      <Button
-                        variant="destructive"
-                        className="w-full"
-                        onClick={() => void endCall()}
-                      >
-                        <PhoneOff className="size-4" /> End call
-                      </Button>
-                    </div>
-                  ) : null}
-
-                  {phase === "wrap_up" ? (
-                    <div className="space-y-3">
-                      <div className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
-                        Call ended. Complete contact details, notes and disposition to continue.
-                      </div>
-                      <p role="status" className="text-sm">Recording: {recordingStatus}{recordingStatus === "unavailable" ? " — no conversation audio available" : ""}</p>
-                      {recordingStatus === "failed" && callId !== null ? <Button variant="outline" onClick={() => { void uploadRecording(callId); }}>Retry recording upload</Button> : null}
-                      <fieldset className="space-y-1.5">
-                        <legend className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                          Disposition
-                        </legend>
-                        {DISPOSITIONS.map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            aria-pressed={disposition === d}
-                            onClick={() => {
-                              setDisposition(d);
-                              setWrapError(null);
-                            }}
-                            className={cn(
-                              "w-full rounded-md border px-3 py-2 text-left text-sm transition-colors",
-                              disposition === d
-                                ? "border-primary bg-accent font-medium text-accent-foreground"
-                                : "hover:bg-muted",
-                              d === "dnc" && disposition === d
-                                ? "border-destructive bg-destructive/10 text-destructive"
-                                : "",
-                            )}
-                          >
-                            {DISPOSITION_LABEL[d]}
-                          </button>
-                        ))}
-                      </fieldset>
-                      {disposition === "callback_requested" ? (
-                        <div className="space-y-1">
-                          <Label htmlFor="sp-cb">Callback at</Label>
-                          <Input
-                            id="sp-cb"
-                            type="datetime-local"
-                            value={callbackAt}
-                            onChange={(e) => {
-                              setCallbackAt(e.target.value);
-                            }}
-                          />
-                        </div>
-                      ) : null}
-                      <div className="space-y-1">
-                        <Label htmlFor="sp-notes">Call notes</Label>
-                        <Textarea
-                          id="sp-notes"
-                          rows={3}
-                          value={notes}
-                          onChange={(e) => {
-                            setNotes(e.target.value);
-                            setWrapError(null);
-                          }}
-                          placeholder="What happened, next steps…"
-                        />
-                      </div>
-                      {wrapError === null ? null : (
-                        <p role="alert" className="text-xs font-medium text-destructive">
-                          {wrapError}
-                        </p>
-                      )}
-                      <Button className="w-full" disabled={busy} onClick={() => void submitWrap()}>
-                        Save disposition
-                      </Button>
-                    </div>
-                  ) : null}
-
-                  {lead.linkedin_url === "" ? null : (
-                    <a
-                      href={
-                        lead.linkedin_url.startsWith("http")
-                          ? lead.linkedin_url
-                          : `https://${lead.linkedin_url}`
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-info hover:underline"
-                    >
-                      <ExternalLink className="size-3.5" /> Open LinkedIn profile
-                    </a>
-                  )}
+                <div className="mt-2 space-y-2">
+                  <label className="flex items-start gap-2 text-xs">
+                    <Checkbox
+                      checked={dncChecked}
+                      onCheckedChange={(v) => {
+                        setDncChecked(v === true);
+                      }}
+                      aria-label="I have documented consent to call"
+                    />
+                    <span>
+                      I have documented consent to call this prospect and accept responsibility.
+                    </span>
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={!dncChecked}
+                    onClick={() => {
+                      setDncAck(true);
+                    }}
+                  >
+                    Confirm DNC override
+                  </Button>
                 </div>
               )}
             </div>
+          ) : null}
+
+          {lead === null ? null : (
+            <div className="space-y-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Contact details · complete before wrap-up
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Field
+                  id="sp-first"
+                  label="First name"
+                  value={fields.first_name}
+                  error={errors.first_name}
+                  onChange={(v) => {
+                    setField("first_name", v);
+                  }}
+                />
+                <Field
+                  id="sp-last"
+                  label="Last name"
+                  value={fields.last_name}
+                  error={errors.last_name}
+                  onChange={(v) => {
+                    setField("last_name", v);
+                  }}
+                />
+              </div>
+              <Field
+                id="sp-title"
+                label="Job title (JT)"
+                value={fields.job_title}
+                error={errors.job_title}
+                onChange={(v) => {
+                  setField("job_title", v);
+                }}
+              />
+              <Field
+                id="sp-company"
+                label="Company name"
+                value={fields.company}
+                error={errors.company}
+                onChange={(value) => {
+                  setField("company", value);
+                }}
+              />
+              <Field
+                id="sp-li"
+                label="LinkedIn profile URL"
+                value={fields.linkedin_url}
+                error={errors.linkedin_url}
+                placeholder="linkedin.com/in/…"
+                onChange={(v) => {
+                  setField("linkedin_url", v);
+                }}
+              />
+              <Field
+                id="sp-phone"
+                label="Phone"
+                value={fields.phone}
+                readOnly
+                onChange={(v) => {
+                  setField("phone", v);
+                }}
+              />
+              {Object.keys(errors).length > 0 ? (
+                <p
+                  role="alert"
+                  className="flex items-center gap-1.5 text-xs font-medium text-destructive"
+                >
+                  <AlertTriangle className="size-3.5" /> Complete all five prospect fields before
+                  saving the disposition.
+                </p>
+              ) : null}
+              {gate === null ? null : (
+                <p className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
+                  {gate}
+                </p>
+              )}
+              {sip.status === "failed" || sip.status === "connecting" ? (
+                <p className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
+                  {sip.status === "connecting"
+                    ? "Waiting for PBX registration before live calling."
+                    : "PBX calling is paused. Reconnect or switch to the simulated line."}
+                </p>
+              ) : null}
+              <p role="status" className="text-xs text-muted-foreground">
+                {saveStatus}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => {
+                    void saveDetails().then((ok) => {
+                      if (ok) {
+                        toast.success("Prospect details saved");
+                      }
+                      return ok;
+                    });
+                  }}
+                >
+                  <Save className="size-4" /> Save
+                </Button>
+                {phase === "idle" ? (
+                  <Button
+                    className="flex-[2] bg-success text-success-foreground hover:bg-success/90"
+                    disabled={busy || sip.status === "connecting"}
+                    onClick={() => void startCall()}
+                  >
+                    <Phone className="size-4" />
+                    {sip.status === "registered" ? "Call via PBX" : "Call"}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          )}
+
+          {phase === "ringing" || phase === "live" ? (
+            <div className="space-y-4">
+              <div className="rounded-lg bg-sidebar p-4 text-center text-sidebar-foreground">
+                <p className="text-xs uppercase tracking-wide opacity-70">
+                  {phase === "ringing"
+                    ? callKindRef.current === "sip"
+                      ? "Calling via PBX…"
+                      : "Ringing…"
+                    : answered
+                      ? held
+                        ? "On hold"
+                        : "Connected"
+                      : "Voicemail greeting"}
+                </p>
+                <p className="mt-1 font-mono text-3xl tabular-nums text-sidebar-accent-foreground">
+                  {formatDuration(phase === "ringing" ? ringing : elapsed)}
+                </p>
+                <p className="mt-1 text-xs opacity-70">{fields.phone}</p>
+                {digits === "" ? null : <p className="mt-1 font-mono text-xs">{digits}</p>}
+              </div>
+              <p role="status" className="text-xs text-muted-foreground">
+                Recording: {recordingStatus}
+                {callKindRef.current === "simulation"
+                  ? " · simulated line has no conversation recording"
+                  : ""}
+              </p>
+              {mode === null ? null : (
+                <p className="flex items-center gap-2 rounded-md bg-info/15 px-3 py-2 text-xs font-medium text-info">
+                  {mode === "listen" ? (
+                    <Ear className="size-3.5" />
+                  ) : (
+                    <Headphones className="size-3.5" />
+                  )}
+                  {mode === "listen"
+                    ? `${supName} is listening`
+                    : mode === "whisper"
+                      ? `${supName} is whispering to you`
+                      : `${supName} joined the call`}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <CtlButton
+                  label={muted ? "Unmute" : "Mute"}
+                  active={muted}
+                  disabled={phase !== "live"}
+                  onClick={toggleMute}
+                  icon={muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+                />
+                <CtlButton
+                  label={held ? "Resume" : "Hold"}
+                  active={held}
+                  disabled={phase !== "live" || busy}
+                  onClick={() => void toggleHold()}
+                  icon={held ? <Play className="size-4" /> : <Pause className="size-4" />}
+                />
+              </div>
+              {phase === "ringing" || phase === "live" ? (
+                <Keypad
+                  onKey={sendKey}
+                  onClear={() => {
+                    setDigits("");
+                  }}
+                />
+              ) : null}
+              {phase === "live" && callId !== null && answered ? (
+                <InCallAssist key={callId} callId={callId} />
+              ) : null}
+              {phase === "live" && !answered && callKindRef.current === "simulation" ? (
+                <VoicemailAssist
+                  disabled={!canPreviewVoicemail(phase, answered, held)}
+                  onWrap={() => {
+                    toast.info(
+                      "Preview finished; no voicemail was delivered on this simulated line.",
+                    );
+                    void endCall();
+                  }}
+                />
+              ) : null}
+              <Button variant="destructive" className="w-full" onClick={() => void endCall()}>
+                <PhoneOff className="size-4" /> End call
+              </Button>
+            </div>
+          ) : null}
+
+          {phase === "wrap_up" ? (
+            <div className="space-y-3">
+              <div className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
+                Call ended. Complete contact details, notes and disposition to continue.
+              </div>
+              <p role="status" className="text-sm">
+                Recording: {recordingStatus}
+                {recordingStatus === "unavailable" ? " — no conversation audio available" : ""}
+              </p>
+              {recordingStatus === "failed" && callId !== null ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void uploadRecording(callId);
+                  }}
+                >
+                  Retry recording upload
+                </Button>
+              ) : null}
+              <fieldset className="space-y-1.5">
+                <legend className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Disposition
+                </legend>
+                {DISPOSITIONS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={disposition === d}
+                    onClick={() => {
+                      setDisposition(d);
+                      setWrapError(null);
+                    }}
+                    className={cn(
+                      "w-full rounded-md border px-3 py-2 text-left text-sm transition-colors",
+                      disposition === d
+                        ? "border-primary bg-accent font-medium text-accent-foreground"
+                        : "hover:bg-muted",
+                      d === "dnc" && disposition === d
+                        ? "border-destructive bg-destructive/10 text-destructive"
+                        : "",
+                    )}
+                  >
+                    {DISPOSITION_LABEL[d]}
+                  </button>
+                ))}
+              </fieldset>
+              {disposition === "callback_requested" ? (
+                <div className="space-y-1">
+                  <Label htmlFor="sp-cb">Callback at</Label>
+                  <Input
+                    id="sp-cb"
+                    type="datetime-local"
+                    value={callbackAt}
+                    onChange={(e) => {
+                      setCallbackAt(e.target.value);
+                    }}
+                  />
+                </div>
+              ) : null}
+              <div className="space-y-1">
+                <Label htmlFor="sp-notes">Call notes</Label>
+                <Textarea
+                  id="sp-notes"
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => {
+                    setNotes(e.target.value);
+                    setWrapError(null);
+                  }}
+                  placeholder="What happened, next steps…"
+                />
+              </div>
+              {wrapError === null ? null : (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {wrapError}
+                </p>
+              )}
+              <Button className="w-full" disabled={busy} onClick={() => void submitWrap()}>
+                Save disposition
+              </Button>
+            </div>
+          ) : null}
+
+          {lead.linkedin_url === "" ? null : (
+            <a
+              href={
+                lead.linkedin_url.startsWith("http")
+                  ? lead.linkedin_url
+                  : `https://${lead.linkedin_url}`
+              }
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs text-info hover:underline"
+            >
+              <ExternalLink className="size-3.5" /> Open LinkedIn profile
+            </a>
+          )}
+        </div>
+      )}
+    </div>
   );
   const api: SoftphoneApi = {
-    open, phase, locked, campaignId, lead, callId, workspace, dialContact, openLead,
-    setOpen: (value) => { if (!value && locked) { toast.warning("Disconnect and save the disposition before closing."); return; } setOpen(value); },
-    selectCampaign: (id) => { if (locked) { toast.warning("Finish this call first."); return; } if (id !== campaignId) { setCampaignId(id); setLead(null); resetCall(); } },
-    setAfterWrap: (fn) => { afterWrap.current = fn; },
+    open,
+    phase,
+    locked,
+    campaignId,
+    lead,
+    callId,
+    workspace,
+    dialContact,
+    openLead,
+    setOpen: (value) => {
+      if (!value && locked) {
+        toast.warning("Disconnect and save the disposition before closing.");
+        return;
+      }
+      setOpen(value);
+    },
+    selectCampaign: (id) => {
+      if (locked) {
+        toast.warning("Finish this call first.");
+        return;
+      }
+      if (id !== campaignId) {
+        setCampaignId(id);
+        setLead(null);
+        resetCall();
+      }
+    },
+    setAfterWrap: (fn) => {
+      afterWrap.current = fn;
+    },
   };
   const inline = location.pathname === "/dialer" || location.pathname === "/call-wrap-up";
-  return <SoftphoneContext.Provider value={api}>
-    <div className="flex min-h-0 flex-1"><div className="min-w-0 flex-1">{children}</div>
-    {open && !inline ? <aside aria-label="Softphone" className="fixed right-0 top-14 z-30 h-[calc(100dvh-3.5rem)] w-[380px] max-w-full overflow-y-auto border-l bg-card">
-      <div className="flex items-center justify-between border-b p-4"><span className="font-semibold">Softphone</span><Button variant="ghost" size="icon" aria-label="Close softphone" disabled={locked} onClick={() => { setOpen(false); }}><X className="size-4" /></Button></div>{workspace}
-    </aside> : null}</div>
-    {lineOpen ? <SipConnectionDialog onClose={() => { setLineOpen(false); }} /> : null}
-  </SoftphoneContext.Provider>;
+  return (
+    <SoftphoneContext.Provider value={api}>
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1">{children}</div>
+        {open && !inline ? (
+          <aside
+            aria-label="Softphone"
+            className="fixed right-0 top-14 z-30 h-[calc(100dvh-3.5rem)] w-[380px] max-w-full overflow-y-auto border-l bg-card"
+          >
+            <div className="flex items-center justify-between border-b p-4">
+              <span className="font-semibold">Softphone</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Close softphone"
+                disabled={locked}
+                onClick={() => {
+                  setOpen(false);
+                }}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+            {workspace}
+          </aside>
+        ) : null}
+      </div>
+      {lineOpen ? (
+        <SipConnectionDialog
+          onClose={() => {
+            setLineOpen(false);
+          }}
+        />
+      ) : null}
+    </SoftphoneContext.Provider>
+  );
 }
 
 function Field({
@@ -1169,7 +1379,6 @@ function CtlButton({
   );
 }
 
-
 function Keypad({
   onKey,
   onClear,
@@ -1189,7 +1398,8 @@ function Keypad({
           }}
           aria-label={`Key ${k}`}
         >
-          <span>{k}</span><span className="text-[10px] tracking-widest">{letters || " "}</span>
+          <span>{k}</span>
+          <span className="text-[10px] tracking-widest">{letters || " "}</span>
         </Button>
       ))}
       <Button variant="ghost" className="col-span-3 h-8 text-xs" onClick={onClear}>

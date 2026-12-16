@@ -67,8 +67,14 @@ export const analyzeCall = createServerFn({ method: "POST" })
         if (downloadError !== null || blob === null) {
           throw new Error("Recording could not be read.");
         }
-        if (blob.size < 1024) { throw new Error("Recording is too short to transcribe."); }
-        if (blob.size > 25 * 1024 * 1024) { throw new Error("Recording exceeds the transcription size limit; the original audio is preserved."); }
+        if (blob.size < 1024) {
+          throw new Error("Recording is too short to transcribe.");
+        }
+        if (blob.size > 25 * 1024 * 1024) {
+          throw new Error(
+            "Recording exceeds the transcription size limit; the original audio is preserved.",
+          );
+        }
         const stream = await transcribeAudioStream({
           model: "openai/gpt-transcribe",
           file: new File([blob], review.recording_path.split("/").at(-1) ?? "call.wav", {

@@ -59,7 +59,7 @@ them unused.
 
 ## Call intelligence
 - Call reviews use private call-id-scoped storage and call ownership/admin RLS; authenticated server functions authorize through the caller before service-managed AI writes, preventing forged ratings.
-- Transcription and auditing run in separate user-triggered, atomically locked stages and preserve saved transcripts on failure; simulated dialer tones must never produce invented transcripts or scores.
+- Transcription and auditing run in separate atomically locked stages after recorded wrap-up, with user-triggered recovery and preserve saved transcripts on failure; simulated dialer tones must never produce invented transcripts or scores.
 - Call-review scoring and export formatting stay in client-safe modules with unit tests; AI calls use the generated gateway contracts on the server.
 - Generate gateway model declarations in `.lovable/ai-gateway` and include them in TypeScript; vendor-generated declarations remain unmodified and outside handwritten-code linting.
 
@@ -76,7 +76,7 @@ them unused.
 - Campaign scripts and collateral use private campaign-scoped storage and RLS; Word HTML is sanitized before rendering, and private broadcast topics only prompt resource refetches.
 
 ## Research and quality review
-- Research intake saves incomplete contacts centrally; existing prospect validation still gates dialing, so research is not lost before enrichment.
+- Research intake saves incomplete contacts centrally; prospect validation gates completed wrap-up, not initial dialing, so research is not lost before enrichment.
 - Converted completed calls create call-scoped quality submissions via a database trigger; admin-only decisions and approval-before-delivery are enforced in the database.
 - Full contact exports page by unique ID until empty, rather than exporting a capped UI list; CSV values guard spreadsheet formulas.
 - Word transcript generation loads docx only on demand in the browser, keeping large document tooling outside the initial server bundle.
@@ -87,3 +87,8 @@ them unused.
 - has_workspace_access is a restrictive CRM/storage/realtime boundary; verified work-email ownership and super-admin roles are checked against auth users, never editable profile email or metadata.
 - Preview demos are explicit temporary shared-workspace exceptions; hostname classification only controls presentation, and the owner must disable database demo access before production data or publication.
 - Only the verified owner creates additional admins; existing admins can invite BDRs or bootstrap the designated owner's email invitation.
+
+## Agent call workspace
+- Unified alphabet/T9 matching lives in touch-tone.ts; call state remains in SoftphoneProvider and wrap-up uses its dedicated route so navigation cannot bypass completion.
+- SIP media mixes local and remote audio in call-recorder.ts; failed uploads retain the captured blob for retry, and missing media is never labeled recorded.
+- Scheduled callbacks use database claims and an app-wide browser coordinator because the SIP session cannot be operated by a server job; stale callbacks are missed, not replayed.
