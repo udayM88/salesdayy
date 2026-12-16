@@ -32,3 +32,10 @@ Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) an
 - [x] Exercise intake, permissions, QA and exports; run lint and tests.
 
 - [ ] Automatic PBX recording capture — awaiting a compatible live recording source; private upload, playback and downloads are verified.
+
+# Team and campaign resources
+- [x] Admin email invitations with Admin/BDR role assignment and first-sign-in password setup.
+- [x] Private per-campaign Word calling scripts and marketing collateral with admin replace/archive controls.
+- [x] Campaign dropdown and live in-app Word script viewing for agents.
+- [x] Verify role permissions, document rendering, live updates, downloads and narrow-screen layout; duplicate invitations and invalid setup links are covered.
+- [ ] Confirm invitation delivery and first-sign-in with a real recipient inbox.

@@ -71,6 +71,10 @@ them unused.
 - In-call coaching synthesizes advice from agent-entered remarks and the team playbook through authenticated server functions; it never claims automatic listening or voicemail delivery without a telephony connection.
 - Simulated voicemail previews retain mandatory call wrap-up; the softphone overlays narrow screens so calling tools cannot push page content beyond the viewport.
 
+## Team and campaign resources
+- Admin invitations use authenticated server functions and email links; passwords are never collected by admins, while app roles remain protected in user_roles.
+- Campaign scripts and collateral use private campaign-scoped storage and RLS; Word HTML is sanitized before rendering, and private broadcast topics only prompt resource refetches.
+
 ## Research and quality review
 - Research intake saves incomplete contacts centrally; existing prospect validation still gates dialing, so research is not lost before enrichment.
 - Converted completed calls create call-scoped quality submissions via a database trigger; admin-only decisions and approval-before-delivery are enforced in the database.

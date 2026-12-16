@@ -11,14 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppAttendanceRouteImport } from './routes/_app/attendance'
 import { Route as AppCallsRouteImport } from './routes/_app/calls'
+import { Route as AppCampaignLibraryRouteImport } from './routes/_app/campaign-library'
 import { Route as AppCampaignsRouteImport } from './routes/_app/campaigns'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDialerRouteImport } from './routes/_app/dialer'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppMonitorRouteImport } from './routes/_app/monitor'
 import { Route as AppPlaybooksRouteImport } from './routes/_app/playbooks'
+import { Route as AppTeamRouteImport } from './routes/_app/team'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,6 +32,11 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAttendanceRoute = AppAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
@@ -37,6 +45,11 @@ const AppAttendanceRoute = AppAttendanceRouteImport.update({
 const AppCallsRoute = AppCallsRouteImport.update({
   id: '/calls',
   path: '/calls',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCampaignLibraryRoute = AppCampaignLibraryRouteImport.update({
+  id: '/campaign-library',
+  path: '/campaign-library',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCampaignsRoute = AppCampaignsRouteImport.update({
@@ -69,82 +82,106 @@ const AppPlaybooksRoute = AppPlaybooksRouteImport.update({
   path: '/playbooks',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTeamRoute = AppTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/attendance': typeof AppAttendanceRoute
   '/calls': typeof AppCallsRoute
+  '/campaign-library': typeof AppCampaignLibraryRoute
   '/campaigns': typeof AppCampaignsRoute
   '/dashboard': typeof AppDashboardRoute
   '/dialer': typeof AppDialerRoute
   '/leads': typeof AppLeadsRoute
   '/monitor': typeof AppMonitorRoute
   '/playbooks': typeof AppPlaybooksRoute
+  '/team': typeof AppTeamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/attendance': typeof AppAttendanceRoute
   '/calls': typeof AppCallsRoute
+  '/campaign-library': typeof AppCampaignLibraryRoute
   '/campaigns': typeof AppCampaignsRoute
   '/dashboard': typeof AppDashboardRoute
   '/dialer': typeof AppDialerRoute
   '/leads': typeof AppLeadsRoute
   '/monitor': typeof AppMonitorRoute
   '/playbooks': typeof AppPlaybooksRoute
+  '/team': typeof AppTeamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/_app/attendance': typeof AppAttendanceRoute
   '/_app/calls': typeof AppCallsRoute
+  '/_app/campaign-library': typeof AppCampaignLibraryRoute
   '/_app/campaigns': typeof AppCampaignsRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/dialer': typeof AppDialerRoute
   '/_app/leads': typeof AppLeadsRoute
   '/_app/monitor': typeof AppMonitorRoute
   '/_app/playbooks': typeof AppPlaybooksRoute
+  '/_app/team': typeof AppTeamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/reset-password'
     | '/attendance'
     | '/calls'
+    | '/campaign-library'
     | '/campaigns'
     | '/dashboard'
     | '/dialer'
     | '/leads'
     | '/monitor'
     | '/playbooks'
+    | '/team'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/reset-password'
     | '/attendance'
     | '/calls'
+    | '/campaign-library'
     | '/campaigns'
     | '/dashboard'
     | '/dialer'
     | '/leads'
     | '/monitor'
     | '/playbooks'
+    | '/team'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/reset-password'
     | '/_app/attendance'
     | '/_app/calls'
+    | '/_app/campaign-library'
     | '/_app/campaigns'
     | '/_app/dashboard'
     | '/_app/dialer'
     | '/_app/leads'
     | '/_app/monitor'
     | '/_app/playbooks'
+    | '/_app/team'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -163,6 +200,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/attendance': {
       id: '/_app/attendance'
       path: '/attendance'
@@ -175,6 +219,13 @@ declare module '@tanstack/react-router' {
       path: '/calls'
       fullPath: '/calls'
       preLoaderRoute: typeof AppCallsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/campaign-library': {
+      id: '/_app/campaign-library'
+      path: '/campaign-library'
+      fullPath: '/campaign-library'
+      preLoaderRoute: typeof AppCampaignLibraryRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/campaigns': {
@@ -219,29 +270,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlaybooksRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/team': {
+      id: '/_app/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof AppTeamRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppAttendanceRoute: typeof AppAttendanceRoute
   AppCallsRoute: typeof AppCallsRoute
+  AppCampaignLibraryRoute: typeof AppCampaignLibraryRoute
   AppCampaignsRoute: typeof AppCampaignsRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDialerRoute: typeof AppDialerRoute
   AppLeadsRoute: typeof AppLeadsRoute
   AppMonitorRoute: typeof AppMonitorRoute
   AppPlaybooksRoute: typeof AppPlaybooksRoute
+  AppTeamRoute: typeof AppTeamRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAttendanceRoute: AppAttendanceRoute,
   AppCallsRoute: AppCallsRoute,
+  AppCampaignLibraryRoute: AppCampaignLibraryRoute,
   AppCampaignsRoute: AppCampaignsRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDialerRoute: AppDialerRoute,
   AppLeadsRoute: AppLeadsRoute,
   AppMonitorRoute: AppMonitorRoute,
   AppPlaybooksRoute: AppPlaybooksRoute,
+  AppTeamRoute: AppTeamRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -249,6 +311,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

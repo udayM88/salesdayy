@@ -29,6 +29,20 @@
       "when": 1797408784006,
       "tag": "0003_research_intake_and_lead_quality",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797410168447,
+      "tag": "0004_campaign_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797410779216,
+      "tag": "0005_fix_campaign_resource_upload_policy",
+      "breakpoints": true
     }
   ]
 }

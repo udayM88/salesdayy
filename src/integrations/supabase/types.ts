@@ -256,6 +256,67 @@ export type Database = {
           },
         ]
       }
+      campaign_resources: {
+        Row: {
+          active: boolean
+          campaign_id: string
+          created_at: string
+          created_by: string
+          file_path: string
+          file_size: number
+          id: string
+          kind: string
+          mime_type: string
+          original_name: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          campaign_id: string
+          created_at?: string
+          created_by: string
+          file_path: string
+          file_size: number
+          id?: string
+          kind: string
+          mime_type: string
+          original_name: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          campaign_id?: string
+          created_at?: string
+          created_by?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          kind?: string
+          mime_type?: string
+          original_name?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_resources_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_resources_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaigns: {
         Row: {
           created_at: string

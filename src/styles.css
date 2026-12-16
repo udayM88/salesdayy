@@ -169,4 +169,38 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  .word-document {
+    color: var(--color-card-foreground);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+
+  .word-document h1,
+  .word-document h2,
+  .word-document h3,
+  .word-document h4 {
+    margin: 1.25em 0 0.45em;
+    color: var(--color-foreground);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .word-document h1 { font-size: 1.65rem; }
+  .word-document h2 { font-size: 1.35rem; }
+  .word-document h3 { font-size: 1.15rem; }
+  .word-document p { margin: 0.65em 0; }
+  .word-document ul,
+  .word-document ol { margin: 0.75em 0; padding-left: 1.5rem; }
+  .word-document ul { list-style: disc; }
+  .word-document ol { list-style: decimal; }
+  .word-document li { margin: 0.3em 0; }
+  .word-document a { color: var(--color-primary); text-decoration: underline; }
+  .word-document table { width: 100%; margin: 1em 0; border-collapse: collapse; }
+  .word-document th,
+  .word-document td { border: 1px solid var(--color-border); padding: 0.5rem; text-align: left; }
+  .word-document th { background: var(--color-muted); font-weight: 600; }
+  .word-document img { max-width: 100%; height: auto; }
+  .word-document blockquote { margin: 1em 0; border-left: 3px solid var(--color-primary); padding-left: 1rem; color: var(--color-muted-foreground); }
 }

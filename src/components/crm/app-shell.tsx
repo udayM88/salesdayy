@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   BarChart3,
   BookOpen,
+  LibraryBig,
   Clock,
   Coffee,
   Headphones,
@@ -45,15 +46,19 @@ type NavItem = {
     | "/attendance"
     | "/monitor"
     | "/dialer"
-    | "/playbooks";
+    | "/playbooks"
+    | "/campaign-library"
+    | "/team";
   label: string;
   icon: ReactNode;
 };
 
 const ADMIN_NAV: Array<NavItem> = [
   { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="size-4" /> },
-  { to: "/leads", label: "Leads", icon: <Users className="size-4" /> },
+  { to: "/team", label: "Team", icon: <Users className="size-4" /> },
+  { to: "/leads", label: "Leads", icon: <ListChecks className="size-4" /> },
   { to: "/campaigns", label: "Campaigns", icon: <Megaphone className="size-4" /> },
+  { to: "/campaign-library", label: "Campaign Library", icon: <LibraryBig className="size-4" /> },
   { to: "/calls", label: "Calls & Recordings", icon: <PhoneCall className="size-4" /> },
   { to: "/attendance", label: "Attendance", icon: <Clock className="size-4" /> },
   { to: "/monitor", label: "Live Monitor", icon: <Headphones className="size-4" /> },
@@ -64,6 +69,7 @@ const BDR_NAV: Array<NavItem> = [
   { to: "/dialer", label: "Dialer", icon: <Phone className="size-4" /> },
   { to: "/leads", label: "My Leads", icon: <ListChecks className="size-4" /> },
   { to: "/calls", label: "My Calls", icon: <BarChart3 className="size-4" /> },
+  { to: "/campaign-library", label: "Campaign Library", icon: <LibraryBig className="size-4" /> },
   { to: "/playbooks", label: "Calling Playbooks", icon: <BookOpen className="size-4" /> },
 ];
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
@@ -187,7 +187,12 @@ function CampaignsPage(): React.JSX.Element {
                 <p className="mb-3 text-xs text-muted-foreground">
                   {owners.size} BDR{owners.size === 1 ? "" : "s"} working this campaign
                 </p>
-                <div className="mt-auto flex gap-2">
+                <div className="mt-auto flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" asChild>
+                    <Link to="/campaign-library" search={{ campaign: c.id }}>
+                      Resources
+                    </Link>
+                  </Button>
                   <Button
                     size="sm"
                     className="flex-1"

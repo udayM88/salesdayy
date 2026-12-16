@@ -8,10 +8,12 @@ import {
   useState,
 } from "react";
 import type { JSX, ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  BookOpen,
   Cable,
   Delete,
   Ear,
@@ -627,6 +629,11 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                     <p className="text-sm text-muted-foreground">
                       {lead.company === "" ? "Unknown company" : lead.company}
                     </p>
+                    <Button variant="outline" size="sm" className="mt-3 w-full" asChild>
+                      <Link to="/campaign-library" search={{ campaign: lead.campaign_id }}>
+                        <BookOpen className="size-4" /> Campaign script & collateral
+                      </Link>
+                    </Button>
                   </div>
 
                   {lead.is_dnc && phase === "idle" ? (
