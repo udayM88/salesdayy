@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { analyzeCall } from "@/lib/call-review.functions";
 import { auditSchema, auditScore, segmentSchema, transcriptText } from "@/lib/call-review";
-import { reportPdf, saveDownload } from "@/lib/call-review-export";
+import { reportPdf, saveDownload, transcriptWord } from "@/lib/call-review-export";
 import { formatDuration } from "@/lib/crm";
 
 export function CallReview({
@@ -96,9 +96,14 @@ export function CallReview({
       if (uploadError !== null) {
         throw uploadError;
       }
-      const { error: saveError } = await supabase
-        .from("call_reviews")
-        .insert({ call_id: callId, recording_path: recordingPath });
+      const saveReview =
+        review.data === null || review.data === undefined
+          ? supabase.from("call_reviews").insert({ call_id: callId, recording_path: recordingPath })
+          : supabase
+              .from("call_reviews")
+              .update({ recording_path: recordingPath })
+              .eq("call_id", callId);
+      const { error: saveError } = await saveReview.select("call_id").single();
       if (saveError !== null) {
         throw saveError;
       }
@@ -391,6 +396,28 @@ export function CallReview({
             </Tabs>
             {text === "" ? null : (
               <div className="flex flex-wrap gap-2 border-t pt-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void transcriptWord(title, callId, text, segments)
+                      .then((blob) => {
+                        saveDownload(blob, `${filename}_transcript.docx`);
+                        return null;
+                      })
+                      .catch(() => {
+                        toast.error("Word export failed. Please try again.");
+                      })
+                      .finally(() => {
+                        setBusy(false);
+                      });
+                  }}
+                >
+                  <Download className="size-3.5" />
+                  Transcript Word
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"

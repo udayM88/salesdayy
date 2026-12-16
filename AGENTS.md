@@ -70,3 +70,10 @@ them unused.
 - Voicemail recordings are private owner-scoped files; only admins publish team-shared recordings and battlecards, with permissions enforced by RLS rather than page controls.
 - In-call coaching synthesizes advice from agent-entered remarks and the team playbook through authenticated server functions; it never claims automatic listening or voicemail delivery without a telephony connection.
 - Simulated voicemail previews retain mandatory call wrap-up; the softphone overlays narrow screens so calling tools cannot push page content beyond the viewport.
+
+## Research and quality review
+- Research intake saves incomplete contacts centrally; existing prospect validation still gates dialing, so research is not lost before enrichment.
+- Converted completed calls create call-scoped quality submissions via a database trigger; admin-only decisions and approval-before-delivery are enforced in the database.
+- Full contact exports page by unique ID until empty, rather than exporting a capped UI list; CSV values guard spreadsheet formulas.
+- Word transcript generation loads docx only on demand in the browser, keeping large document tooling outside the initial server bundle.
+- Call history and saved-review reads page through unique IDs in call-history.ts, so older recordings remain accessible under row-level access rules.

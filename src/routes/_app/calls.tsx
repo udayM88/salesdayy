@@ -2,13 +2,13 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileText } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CallReview } from "@/components/crm/call-review";
 import { auditSchema, auditScore } from "@/lib/call-review";
 import { saveDownload } from "@/lib/call-review-export";
+import { callHistory, savedCallReviews } from "@/lib/call-history";
 import {
   Select,
   SelectContent,
@@ -55,27 +55,11 @@ function CallsPage(): React.JSX.Element {
   const [to, setTo] = useState("");
   const reviews = useQuery({
     queryKey: ["call-reviews"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("call_reviews").select("*");
-      if (error !== null) {
-        throw error;
-      }
-      return data;
-    },
+    queryFn: () => savedCallReviews(),
   });
   const calls = useQuery({
     queryKey: ["calls", "log"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("calls")
-        .select("*, lead:leads(first_name,last_name,company,job_title)")
-        .order("started_at", { ascending: false })
-        .limit(500);
-      if (error !== null) {
-        throw error;
-      }
-      return data;
-    },
+    queryFn: () => callHistory(),
   });
   const rows = (calls.data ?? []).filter(
     (c) =>
@@ -90,7 +74,7 @@ function CallsPage(): React.JSX.Element {
     <section>
       <PageHeader
         title={isAdmin ? "Call Intelligence" : "My Calls & Reviews"}
-        subtitle="Recordings, transcripts and AI quality reviews · latest 500 calls."
+        subtitle="Call history, private recordings, transcripts and AI quality reviews."
         actions={
           isAdmin ? (
             <Button

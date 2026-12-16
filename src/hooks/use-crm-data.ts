@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Call, Campaign, Lead, Profile } from "@/lib/crm";
+import { allContacts } from "@/lib/research";
 
 export function useCampaigns(): UseQueryResult<Array<Campaign>> {
   return useQuery({
@@ -20,15 +21,10 @@ export function useLeads(): UseQueryResult<Array<Lead>> {
   return useQuery({
     queryKey: ["leads"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("leads")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(2000);
-      if (error !== null) {
-        throw error;
-      }
-      return data;
+      const data = await allContacts(null);
+      return data.toSorted(
+        (a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
+      );
     },
   });
 }

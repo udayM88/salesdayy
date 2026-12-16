@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { read, utils } from "xlsx";
 import { Phone, Upload } from "lucide-react";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,8 +22,13 @@ import { useMe } from "@/hooks/use-auth";
 import { useBdrs, useCampaigns, useLeads } from "@/hooks/use-crm-data";
 import { LEAD_STATUSES, LEAD_STATUS_LABEL, fullName, mapImportRows } from "@/lib/crm";
 import type { ImportCell } from "@/lib/crm";
+import { ResearchIntake } from "@/components/crm/research-intake";
+import { LeadQuality } from "@/components/crm/lead-quality";
+import { allContacts, contactsCsv } from "@/lib/research";
+import { saveDownload } from "@/lib/call-review-export";
 
 export const Route = createFileRoute("/_app/leads")({
+  validateSearch: z.object({ page: z.number().optional() }),
   head: () => ({
     meta: [
       { title: "Leads — PulseDial" },
@@ -43,6 +49,8 @@ const ALL = "all";
 const UNASSIGNED = "unassigned";
 
 function LeadsPage(): React.JSX.Element {
+  const params = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { me } = useMe();
   const isAdmin = me?.role === "admin";
   const qc = useQueryClient();
@@ -58,6 +66,8 @@ function LeadsPage(): React.JSX.Element {
   const [assignTo, setAssignTo] = useState("");
   const [importCampaign, setImportCampaign] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const nameOf = (id: string | null): string =>
     id === null ? "Unassigned" : (bdrs.data?.find((b) => b.id === id)?.full_name ?? "—");
@@ -81,7 +91,7 @@ function LeadsPage(): React.JSX.Element {
       if (q === "") {
         return true;
       }
-      return `${l.first_name} ${l.last_name} ${l.company} ${l.phone} ${l.job_title}`
+      return `${l.first_name} ${l.last_name} ${l.company} ${l.phone} ${l.job_title} ${l.email} ${l.linkedin_url}`
         .toLowerCase()
         .includes(q);
     });
@@ -123,7 +133,7 @@ function LeadsPage(): React.JSX.Element {
       toast.error("Pick a campaign for the imported leads first.");
       return;
     }
-    const wb = read(await file.arrayBuffer());
+    const wb = read(await file.arrayBuffer(), { raw: true });
     const sheetName = wb.SheetNames[0];
     const sheet = sheetName === undefined ? undefined : wb.Sheets[sheetName];
     if (sheet === undefined) {
@@ -133,12 +143,16 @@ function LeadsPage(): React.JSX.Element {
     const raw = utils.sheet_to_json<Record<string, ImportCell>>(sheet, { defval: "" });
     const { leads: mapped, skipped } = mapImportRows(raw);
     if (mapped.length === 0) {
-      toast.error("No leads found. Check the file has First Name, Last Name or Phone columns.");
+      toast.error("No contacts found. Include a name, phone, email or LinkedIn column.");
       return;
     }
-    const { error } = await supabase
-      .from("leads")
-      .insert(mapped.map((l) => ({ ...l, campaign_id: importCampaign })));
+    const { error } = await supabase.from("leads").insert(
+      mapped.map((l) => ({
+        ...l,
+        campaign_id: importCampaign,
+        assigned_to: isAdmin ? null : (me?.profile.id ?? null),
+      })),
+    );
     if (error !== null) {
       toast.error("Import failed. Nothing was added.");
       return;
@@ -150,6 +164,8 @@ function LeadsPage(): React.JSX.Element {
   };
 
   const allChecked = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const pageCount = Math.max(1, Math.ceil(rows.length / 100));
+  const page = Math.min(pageCount, Math.max(1, Math.floor(params.page ?? 1)));
 
   return (
     <section>
@@ -161,45 +177,91 @@ function LeadsPage(): React.JSX.Element {
             : "Every lead assigned to you, including ones you've finished."
         }
         actions={
-          isAdmin ? (
-            <div className="flex items-center gap-2">
-              <Select value={importCampaign} onValueChange={setImportCampaign}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Import into campaign…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(campaigns.data ?? []).map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                className="hidden"
-                aria-label="Lead spreadsheet"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = "";
-                  if (f !== undefined) {
-                    void importFile(f);
-                  }
-                }}
-              />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  fileRef.current?.click();
-                }}
-              >
-                <Upload className="size-4" />
-                Import CSV / Excel
-              </Button>
-            </div>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResearchIntake />
+            <LeadQuality />
+            {isAdmin ? (
+              <>
+                {[
+                  { label: "Export all contacts", id: null },
+                  { label: "Export campaign contacts", id: campaign === ALL ? null : campaign },
+                ].map((item) => (
+                  <Button
+                    key={item.label}
+                    variant="outline"
+                    disabled={
+                      exporting || (item.label === "Export campaign contacts" && campaign === ALL)
+                    }
+                    onClick={() => {
+                      setExporting(true);
+                      void allContacts(item.id)
+                        .then((contacts) => {
+                          saveDownload(
+                            new Blob([contactsCsv(contacts)], { type: "text/csv;charset=utf-8" }),
+                            item.id === null
+                              ? "all-contacts.csv"
+                              : `campaign-${item.id}-contacts.csv`,
+                          );
+                          toast.success(`Exported ${contacts.length} contacts.`);
+                          return null;
+                        })
+                        .catch(() => {
+                          toast.error("Export failed. No file was created.");
+                        })
+                        .finally(() => {
+                          setExporting(false);
+                        });
+                    }}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </>
+            ) : null}
+            <Select value={importCampaign} onValueChange={setImportCampaign}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Import into campaign…" />
+              </SelectTrigger>
+              <SelectContent>
+                {(campaigns.data ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,.xlsx,.xls"
+              className="hidden"
+              aria-label="Lead spreadsheet"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f !== undefined) {
+                  setImporting(true);
+                  void importFile(f)
+                    .catch(() => {
+                      toast.error("Unable to read that spreadsheet. Try a CSV or Excel file.");
+                    })
+                    .finally(() => {
+                      setImporting(false);
+                    });
+                }
+              }}
+            />
+            <Button
+              variant="outline"
+              disabled={importing}
+              onClick={() => {
+                fileRef.current?.click();
+              }}
+            >
+              <Upload className="size-4" />
+              {importing ? "Importing…" : "Import CSV / Excel"}
+            </Button>
+          </div>
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
@@ -284,14 +346,25 @@ function LeadsPage(): React.JSX.Element {
           </Button>
         </div>
       ) : null}
-      {leads.isPending ? (
+      {leads.isError ? (
+        <p role="alert">
+          Contacts could not load.{" "}
+          <Button
+            onClick={() => {
+              void leads.refetch();
+            }}
+          >
+            Retry
+          </Button>
+        </p>
+      ) : leads.isPending ? (
         <p className="text-sm text-muted-foreground">Loading leads…</p>
       ) : rows.length === 0 ? (
         <Empty>
           {(leads.data ?? []).length === 0
             ? isAdmin
               ? "No leads yet. Import a spreadsheet to get started."
-              : "No leads are assigned to you yet."
+              : "No contacts yet. Add your research or import a spreadsheet."
             : "No leads match these filters."}
         </Empty>
       ) : (
@@ -321,7 +394,7 @@ function LeadsPage(): React.JSX.Element {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {rows.slice(0, 300).map((l) => (
+              {rows.slice((page - 1) * 100, page * 100).map((l) => (
                 <tr key={l.id} className="hover:bg-muted/30">
                   {isAdmin ? (
                     <td className="px-3 py-2">
@@ -336,6 +409,9 @@ function LeadsPage(): React.JSX.Element {
                   ) : null}
                   <td className="px-3 py-2">
                     <p className="font-medium">{fullName(l)}</p>
+                    {l.email === "" ? null : (
+                      <p className="text-xs text-muted-foreground">{l.email}</p>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       {l.job_title === "" ? "No job title" : l.job_title}
                     </p>
@@ -370,11 +446,33 @@ function LeadsPage(): React.JSX.Element {
               ))}
             </tbody>
           </table>
-          {rows.length > 300 ? (
-            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-              Showing 300 of {rows.length}. Narrow the filters to see the rest.
-            </p>
-          ) : null}
+          <div className="flex items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+            <span>
+              {rows.length} contacts · Page {page} of {pageCount}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => {
+                  void navigate({ search: (prev) => ({ ...prev, page: page - 1 }) });
+                }}
+              >
+                Previous
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={page >= pageCount}
+                onClick={() => {
+                  void navigate({ search: (prev) => ({ ...prev, page: page + 1 }) });
+                }}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </section>

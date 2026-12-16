@@ -22,6 +22,13 @@
       "when": 1796667372318,
       "tag": "0002_calling_playbooks",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797408784006,
+      "tag": "0003_research_intake_and_lead_quality",
+      "breakpoints": true
     }
   ]
 }

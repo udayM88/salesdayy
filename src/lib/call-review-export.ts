@@ -3,6 +3,30 @@ import { jsPDF } from "jspdf";
 import { auditScore, transcriptText } from "@/lib/call-review";
 import type { Audit, TranscriptSegment } from "@/lib/call-review";
 
+export async function transcriptWord(
+  title: string,
+  callId: string,
+  text: string,
+  segments: Array<TranscriptSegment>,
+): Promise<Blob> {
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel } = await import("docx");
+  const doc = new Document({
+    sections: [
+      {
+        children: [
+          new Paragraph({ text: `PulseDial | ${title}`, heading: HeadingLevel.TITLE }),
+          new Paragraph({ children: [new TextRun(`Call ID: ${callId}`)] }),
+          new Paragraph({ text: "Call transcript", heading: HeadingLevel.HEADING_1 }),
+          ...transcriptText(text, segments)
+            .split("\n")
+            .map((line) => new Paragraph({ children: [new TextRun(line)] })),
+        ],
+      },
+    ],
+  });
+  return Packer.toBlob(doc);
+}
+
 export function saveDownload(content: Blob, filename: string): void {
   const url = URL.createObjectURL(content);
   const link = document.createElement("a");

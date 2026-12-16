@@ -23,3 +23,12 @@ Recording source: uploaded conversations; the existing simulated dialer has no r
 - [x] Add a compatibility checklist because the 3CX WSS/WebRTC configuration is unconfirmed.
 
 Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) and WebRTC. Automatic voicemail detection/delivery and live AI listening are not implied by SIP sign-in.
+
+# Research-to-delivery workflow
+- [x] BDR/admin manual prospect intake and BDR researched spreadsheet imports.
+- [x] Admin quality review of converted leads with feedback and delivery-ready export.
+- [x] Campaign-wise/full contact CSV exports without row truncation.
+- [x] Word transcript downloads for own/admin call reviews.
+- [x] Exercise intake, permissions, QA and exports; run lint and tests.
+
+- [ ] Automatic PBX recording capture — awaiting a compatible live recording source; private upload, playback and downloads are verified.

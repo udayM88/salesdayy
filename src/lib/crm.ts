@@ -229,7 +229,7 @@ export type ImportedLead = {
   notes: string;
 };
 
-// Maps spreadsheet rows (header -> value) to leads. Rows with neither a name nor a phone are skipped.
+// Maps spreadsheet rows to contacts; research may contain only an email or LinkedIn URL.
 export type ImportCell = string | number | boolean | Date | null | undefined;
 export type ImportResult = { leads: Array<ImportedLead>; skipped: number };
 
@@ -253,7 +253,13 @@ export function mapImportRows(rows: Array<Record<string, ImportCell>>): ImportRe
         lead[key] = String(value).trim().slice(0, 300);
       }
     }
-    if (lead.first_name === "" && lead.last_name === "" && lead.phone === "") {
+    if (
+      lead.first_name === "" &&
+      lead.last_name === "" &&
+      lead.phone === "" &&
+      lead.email === "" &&
+      lead.linkedin_url === ""
+    ) {
       skipped += 1;
       continue;
     }
