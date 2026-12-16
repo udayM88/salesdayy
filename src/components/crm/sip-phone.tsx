@@ -366,6 +366,22 @@ export function SipConnectionDialog({ onClose }: { onClose: () => void }): JSX.E
             Use any provider that supports SIP over secure WebSocket (WSS) and WebRTC.
           </DialogDescription>
         </DialogHeader>
+        <details className="rounded-md border bg-muted/40 px-3 py-2 text-xs">
+          <summary className="cursor-pointer font-medium">Using 3CX? Check compatibility first</summary>
+          <div className="mt-2 space-y-1.5 text-muted-foreground">
+            <p>
+              3CX does not generally support direct third-party WebRTC registration. Connect a
+              WebRTC-to-SIP gateway to your 3CX trunk or extension, then enter the gateway's details
+              below.
+            </p>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>The gateway provides a WSS URL, SIP domain and extension credentials.</li>
+              <li>Its TLS certificate must be trusted by your browser.</li>
+              <li>WebRTC media (DTLS-SRTP) and microphone access must be allowed.</li>
+              <li>Do not use your 3CX web-client password unless the gateway administrator confirms it.</li>
+            </ul>
+          </div>
+        </details>
         <form
           className="space-y-3"
           onSubmit={(event) => {
