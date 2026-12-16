@@ -45,7 +45,6 @@ import {
   DISPOSITION_TO_STATUS,
   formatDuration,
   fullName,
-  validateProspect,
   wrapUpSchema,
 } from "@/lib/crm";
 import type { Disposition, Lead, ProspectErrors, ProspectFields } from "@/lib/crm";
@@ -56,6 +55,9 @@ import { canPreviewVoicemail } from "@/lib/calling-tools";
 import { SipConnectionDialog, useSipPhone } from "@/components/crm/sip-phone";
 import type { SipCall } from "@/components/crm/sip-phone";
 import { sipStatusLabel } from "@/lib/sip";
+import { callProgressLocked, dialNumberError, dialProspectErrors } from "@/lib/manual-dial";
+import { ManualDialPad } from "@/components/crm/manual-dial-pad";
+import { useCampaigns, useLeads } from "@/hooks/use-crm-data";
 
 type Phase = "idle" | "ringing" | "live" | "wrap_up";
 
@@ -63,6 +65,9 @@ type SoftphoneApi = {
   open: boolean;
   setOpen: (open: boolean) => void;
   phase: Phase;
+  locked: boolean;
+  campaignId: string | null;
+  selectCampaign: (id: string) => void;
   lead: Lead | null;
   openLead: (lead: Lead) => void;
   setAfterWrap: (fn: (() => void) | null) => void;
@@ -78,21 +83,23 @@ export function useSoftphone(): SoftphoneApi {
   return api;
 }
 
-const emptyFields: ProspectFields & { phone: string } = {
+const emptyFields: ProspectFields & { phone: string; company: string } = {
   first_name: "",
   last_name: "",
   job_title: "",
   linkedin_url: "",
   phone: "",
+  company: "",
 };
 
-function fieldsFrom(lead: Lead): ProspectFields & { phone: string } {
+function fieldsFrom(lead: Lead): ProspectFields & { phone: string; company: string } {
   return {
     first_name: lead.first_name,
     last_name: lead.last_name,
     job_title: lead.job_title,
     linkedin_url: lead.linkedin_url,
     phone: lead.phone,
+    company: lead.company,
   };
 }
 
@@ -102,12 +109,15 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const { me } = useMe();
   const userId = me?.profile.id ?? null;
   const { attendance } = useAttendance(userId);
+  const campaigns = useCampaigns();
+  const contacts = useLeads();
+  const [campaignId, setCampaignId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [lineOpen, setLineOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [lead, setLead] = useState<Lead | null>(null);
   const [fields, setFields] = useState(emptyFields);
-  const [errors, setErrors] = useState<ProspectErrors>({});
+  const [errors, setErrors] = useState<ProspectErrors & { company?: string }>({});
   const [dncAck, setDncAck] = useState(false);
   const [dncChecked, setDncChecked] = useState(false);
   const [callId, setCallId] = useState<string | null>(null);
@@ -156,6 +166,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   }, []);
 
   const loadLead = useCallback((l: Lead) => {
+    setCampaignId(l.campaign_id);
     setLead(l);
     setFields(fieldsFrom(l));
     setErrors({});
@@ -220,16 +231,20 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const openLead = useCallback(
     (l: Lead) => {
       setOpen(true);
-      if (phase !== "idle") {
+      if (callProgressLocked(phase, busy)) {
         if (lead?.id !== l.id) {
           toast.warning("Finish your current call and its disposition first.");
         }
         return;
       }
+      if (campaignId !== null && l.campaign_id !== campaignId) {
+        toast.warning("Select this contact’s campaign on the Dialer page first.");
+        return;
+      }
       resetCall();
       loadLead(l);
     },
-    [phase, lead, resetCall, loadLead],
+    [phase, busy, campaignId, lead, resetCall, loadLead],
   );
 
   const supervision = useQuery({
@@ -269,6 +284,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         job_title: fields.job_title.trim(),
         linkedin_url: fields.linkedin_url.trim(),
         phone: fields.phone.trim(),
+        company: fields.company.trim(),
       })
       .eq("id", lead.id)
       .select("*")
@@ -307,7 +323,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     const connectedTime = connectedAtRef.current;
     const wasAnswered = answeredRef.current;
     const talk = connectedTime === null ? 0 : Math.round((Date.now() - connectedTime) / 1000);
-    await supabase
+    const { error: endError } = await supabase
       .from("calls")
       .update({
         status: "wrap_up",
@@ -319,6 +335,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         supervisor_id: null,
       })
       .eq("id", activeCallId);
+    if (endError !== null) {
+      endingRef.current = false;
+      toast.error(
+        "The line ended but the call log could not be saved. Press End call again to retry.",
+      );
+      return;
+    }
     await supabase
       .from("profiles")
       .update({ status: "available", status_since: new Date().toISOString() })
@@ -334,14 +357,18 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     if (lead === null || userId === null) {
       return;
     }
-    const v = validateProspect(fields);
+    if (callProgressLocked(phase, busy)) {
+      return;
+    }
+    const v = dialProspectErrors(fields);
     setErrors(v);
     if (Object.keys(v).length > 0) {
       toast.error("Complete the required prospect details before calling.");
       return;
     }
-    if (fields.phone.trim() === "") {
-      toast.error("This lead has no phone number.");
+    const phoneError = dialNumberError(fields.phone);
+    if (phoneError !== null) {
+      toast.error(phoneError);
       return;
     }
     if (lead.is_dnc && !dncAck) {
@@ -376,8 +403,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       })
       .select("id, started_at")
       .single();
-    setBusy(false);
     if (error !== null) {
+      setBusy(false);
       toast.error(error.message);
       return;
     }
@@ -391,6 +418,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     setCallId(call.id);
     setStartedAt(Date.now());
     setPhase("ringing");
+    setBusy(false);
     stopRing.current = startRingback();
 
     const confirmConnection = async (willAnswer: boolean): Promise<void> => {
@@ -453,7 +481,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   };
 
   const submitWrap = async (): Promise<void> => {
-    if (callId === null || lead === null) {
+    if (callId === null || lead === null || phase !== "wrap_up" || busy) {
       return;
     }
     const parsed = wrapUpSchema.safeParse({ disposition, notes });
@@ -481,7 +509,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     }
     const d = parsed.data.disposition;
     const stamp = new Date().toLocaleString();
-    await supabase
+    const { error: leadError } = await supabase
       .from("leads")
       .update({
         status: DISPOSITION_TO_STATUS[d],
@@ -495,6 +523,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       })
       .eq("id", lead.id);
     setBusy(false);
+    if (leadError !== null) {
+      toast.error("Call saved, but contact outcome failed. Retry before continuing.");
+      return;
+    }
     toast.success(`Logged: ${DISPOSITION_LABEL[d]}`);
     resetCall();
     setPhase("idle");
@@ -510,22 +542,41 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const api = useMemo<SoftphoneApi>(
     () => ({
       open,
-      setOpen,
+      setOpen: (value) => {
+        if (!value && callProgressLocked(phase, busy)) {
+          toast.warning("Disconnect and save the disposition before closing.");
+          return;
+        }
+        setOpen(value);
+      },
       phase,
+      locked: callProgressLocked(phase, busy),
+      campaignId,
+      selectCampaign: (id) => {
+        if (callProgressLocked(phase, busy)) {
+          toast.warning("Finish this call and save its disposition before changing campaigns.");
+          return;
+        }
+        if (id !== campaignId) {
+          setCampaignId(id);
+          setLead(null);
+          resetCall();
+        }
+      },
       lead,
       openLead,
       setAfterWrap: (fn) => {
         afterWrap.current = fn;
       },
     }),
-    [open, phase, lead, openLead],
+    [open, phase, busy, campaignId, lead, openLead, resetCall],
   );
 
   const elapsed = connectedAt === null ? 0 : Math.round((now - connectedAt) / 1000);
   const ringing = startedAt === null ? 0 : Math.round((now - startedAt) / 1000);
   const mode = supervision.data?.supervisor_mode ?? null;
   const supName = supervision.data?.supervisor?.full_name ?? "A supervisor";
-  const locked = phase !== "idle";
+  const locked = callProgressLocked(phase, busy);
 
   const setField = (key: keyof typeof emptyFields, value: string): void => {
     setFields((f) => ({ ...f, [key]: value }));
@@ -615,12 +666,37 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             </div>
             <div className="flex-1 overflow-y-auto">
               {lead === null ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-                  <Phone className="size-8 text-muted-foreground" />
-                  <p className="text-sm font-medium">No lead loaded</p>
-                  <p className="text-xs text-muted-foreground">
-                    Pick a lead from your queue or the leads table and press Call.
-                  </p>
+                <div className="space-y-3 p-4">
+                  {campaignId === null || userId === null ? (
+                    <div className="space-y-3 text-sm">
+                      <p>Select a campaign on the Dialer page before calling.</p>
+                      <Button asChild>
+                        <Link
+                          to="/dialer"
+                          onClick={() => {
+                            setOpen(false);
+                          }}
+                        >
+                          Choose campaign
+                        </Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-sm font-medium">
+                        {campaigns.data?.find((campaign) => campaign.id === campaignId)?.name ??
+                          "Selected campaign"}
+                      </p>
+                      <ManualDialPad
+                        key={campaignId}
+                        campaignId={campaignId}
+                        userId={userId}
+                        leads={contacts.data ?? []}
+                        locked={locked}
+                        onContact={openLead}
+                      />
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4 p-4">
@@ -717,6 +793,15 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                         }}
                       />
                       <Field
+                        id="sp-company"
+                        label="Company name"
+                        value={fields.company}
+                        error={errors.company}
+                        onChange={(value) => {
+                          setField("company", value);
+                        }}
+                      />
+                      <Field
                         id="sp-li"
                         label="LinkedIn profile URL"
                         value={fields.linkedin_url}
@@ -730,6 +815,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                         id="sp-phone"
                         label="Phone"
                         value={fields.phone}
+                        readOnly
                         onChange={(v) => {
                           setField("phone", v);
                         }}
@@ -739,7 +825,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                           role="alert"
                           className="flex items-center gap-1.5 text-xs font-medium text-destructive"
                         >
-                          <AlertTriangle className="size-3.5" /> Calling is blocked until all four
+                          <AlertTriangle className="size-3.5" /> Calling is blocked until all five
                           prospect fields are filled.
                         </p>
                       ) : null}
@@ -1012,6 +1098,7 @@ function Field({
   value,
   error,
   placeholder,
+  readOnly,
   onChange,
 }: {
   id: string;
@@ -1019,6 +1106,7 @@ function Field({
   value: string;
   error?: string | undefined;
   placeholder?: string;
+  readOnly?: boolean;
   onChange: (v: string) => void;
 }): JSX.Element {
   return (
@@ -1030,6 +1118,7 @@ function Field({
         id={id}
         value={value}
         placeholder={placeholder}
+        readOnly={readOnly === true}
         aria-invalid={error !== undefined}
         onChange={(e) => {
           onChange(e.target.value);

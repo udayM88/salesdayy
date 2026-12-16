@@ -45,3 +45,8 @@ Live PBX audio still requires a provider with SIP over secure WebSocket (WSS) an
 - [x] Protect verified uday@thesalesbridge.com as super admin with multiple Admin/BDR invitations.
 - [x] Verify access rules and preview flows, lint and tests (29 tests passed).
 - [ ] Uday's invitation was accepted; awaiting mailbox verification to activate Super Admin; turn off shared demo access before publishing real company data.
+
+# Campaign-first manual dialing
+- [x] Campaign session selection, numeric dial pad and campaign-scoped name lookup.
+- [x] Auto-captured phone contact intake with company validation and safe existing-contact reuse.
+- [x] Lock campaign/record changes through disconnection and saved disposition; desktop/mobile browser checks and 34 tests passed.
