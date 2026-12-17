@@ -7,7 +7,13 @@ import { shiftWorkSeconds, formatDuration } from "@/lib/crm";
 import { useSoftphone } from "@/components/crm/softphone";
 import { Button } from "@/components/ui/button";
 
-export function AgentDashboard({ userId }: { userId: string }): JSX.Element {
+export function AgentDashboard({
+  userId,
+  embedded = false,
+}: {
+  userId: string;
+  embedded?: boolean;
+}): JSX.Element {
   const now = useNow();
   const phone = useSoftphone();
   const shift = useQuery({
@@ -56,10 +62,12 @@ export function AgentDashboard({ userId }: { userId: string }): JSX.Element {
   const metrics = details.data?.metrics;
   return (
     <section>
-      <PageHeader
-        title="My Dashboard"
-        subtitle="Your shift, breaks and calling activity. Working time excludes breaks."
-      />
+      {embedded ? null : (
+        <PageHeader
+          title="My Dashboard"
+          subtitle="Your shift, breaks and calling activity. Working time excludes breaks."
+        />
+      )}
       {shift.isPending ? (
         <p>Loading your shift…</p>
       ) : shift.isError || details.isError ? (

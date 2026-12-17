@@ -29,4 +29,11 @@ export const passwordSchema = z
   .min(10, "Use at least 10 characters")
   .max(72, "Use no more than 72 characters");
 
+export const memberAccessSchema = z.object({
+  userId: z.uuid(),
+  status: z.enum(["active", "suspended", "deleted"]),
+  reassignTo: z.string().default(""),
+});
+
 export type InviteInput = z.infer<typeof inviteSchema>;
+export type MemberAccessInput = z.infer<typeof memberAccessSchema>;

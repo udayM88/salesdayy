@@ -85,6 +85,34 @@
       "when": 1797439030303,
       "tag": "0011_tighten_call_ownership_check",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797530693638,
+      "tag": "0012_custom_operations_quality_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797530796578,
+      "tag": "0013_operations_dashboard_and_access_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797531156851,
+      "tag": "0014_dashboard_filter_gateway",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797531675502,
+      "tag": "0015_preserve_attendance_schedule_history",
+      "breakpoints": true
     }
   ]
 }

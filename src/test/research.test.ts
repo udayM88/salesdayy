@@ -36,6 +36,14 @@ describe("research workflow", () => {
     expect(qualityDecisionError("pending", "returned", "   ")).not.toBeNull();
     expect(qualityDecisionError("pending", "returned", "Verify the email")).toBeNull();
   });
+  it("allows campaign-qualified leads to be delivered with their route preserved", () => {
+    expect(qualityDecisionError("pending", "qualified", "Missing email verification")).toBeNull();
+    expect(qualityDecisionError("qualified", "delivered", "Missing email verification")).toBeNull();
+  });
+  it("requires a disqualification reason and blocks repeat decisions", () => {
+    expect(qualityDecisionError("pending", "disqualified", "")).not.toBeNull();
+    expect(qualityDecisionError("approved", "disqualified", "Wrong title")).not.toBeNull();
+  });
   it("creates a real Word document for a saved call transcript", async () => {
     const blob = await transcriptWord("Alex", "call-123", "Hello prospect", []);
     expect(blob.type).toBe(

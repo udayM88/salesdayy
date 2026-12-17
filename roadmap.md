@@ -1,3 +1,13 @@
+# Custom operations, Quality and attendance
+- [x] Add secure account lifecycle, saved dashboard layouts, shift schedules, activity events and human quality ratings.
+- [x] Build shared-default and personal customizable dashboards with role-aware 360-degree widgets.
+- [x] Add Team suspension, history-preserving deletion and admin-assigned BDR shifts.
+- [x] Rename Data/My Data, remove admin research intake and add campaign/date exports.
+- [x] Merge calls, recordings, transcripts and lead decisions into Quality with separate AI/human ratings.
+- [x] Add India-time Day/Month/Custom attendance reports and CSV/Excel exports.
+- [x] Run unit, permission, export and desktop/mobile browser verification.
+- [ ] Verify super-admin default editing with Uday's live sign-in; no password is available to the agent.
+
 # Phase 1
 - [x] Private recording upload and playback for existing calls.
 - [x] AI transcription and evidence-based QA ratings.

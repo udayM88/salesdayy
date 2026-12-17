@@ -69,7 +69,7 @@ function SignInPage(): React.JSX.Element {
         await supabase.auth.signOut();
         qc.clear();
         setError(
-          "This account cannot access the workspace. Use a verified @thesalesbridge.com account.",
+          "This account cannot access the workspace. It may be suspended, removed, or missing a verified @thesalesbridge.com email.",
         );
       }
     }

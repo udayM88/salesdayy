@@ -29,7 +29,7 @@ function AppLayout() {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
         <div className="space-y-3 text-center">
-          <p>This workspace requires a verified @thesalesbridge.com account.</p>
+          <p>This workspace requires an active, verified @thesalesbridge.com account. Suspended and former users cannot access company data.</p>
           <Button onClick={() => void supabase.auth.signOut()}>Sign out</Button>
         </div>
       </div>

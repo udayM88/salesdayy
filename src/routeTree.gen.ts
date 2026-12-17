@@ -22,6 +22,7 @@ import { Route as AppDialerRouteImport } from './routes/_app/dialer'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppMonitorRouteImport } from './routes/_app/monitor'
 import { Route as AppPlaybooksRouteImport } from './routes/_app/playbooks'
+import { Route as AppQualityRouteImport } from './routes/_app/quality'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 
 const IndexRoute = IndexRouteImport.update({
@@ -88,6 +89,11 @@ const AppPlaybooksRoute = AppPlaybooksRouteImport.update({
   path: '/playbooks',
   getParentRoute: () => AppRoute,
 } as any)
+const AppQualityRoute = AppQualityRouteImport.update({
+  id: '/quality',
+  path: '/quality',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTeamRoute = AppTeamRouteImport.update({
   id: '/team',
   path: '/team',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/leads': typeof AppLeadsRoute
   '/monitor': typeof AppMonitorRoute
   '/playbooks': typeof AppPlaybooksRoute
+  '/quality': typeof AppQualityRoute
   '/team': typeof AppTeamRoute
 }
 export interface FileRoutesByTo {
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/leads': typeof AppLeadsRoute
   '/monitor': typeof AppMonitorRoute
   '/playbooks': typeof AppPlaybooksRoute
+  '/quality': typeof AppQualityRoute
   '/team': typeof AppTeamRoute
 }
 export interface FileRoutesById {
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/_app/leads': typeof AppLeadsRoute
   '/_app/monitor': typeof AppMonitorRoute
   '/_app/playbooks': typeof AppPlaybooksRoute
+  '/_app/quality': typeof AppQualityRoute
   '/_app/team': typeof AppTeamRoute
 }
 export interface FileRouteTypes {
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/leads'
     | '/monitor'
     | '/playbooks'
+    | '/quality'
     | '/team'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/leads'
     | '/monitor'
     | '/playbooks'
+    | '/quality'
     | '/team'
   id:
     | '__root__'
@@ -187,6 +198,7 @@ export interface FileRouteTypes {
     | '/_app/leads'
     | '/_app/monitor'
     | '/_app/playbooks'
+    | '/_app/quality'
     | '/_app/team'
   fileRoutesById: FileRoutesById
 }
@@ -289,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlaybooksRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/quality': {
+      id: '/_app/quality'
+      path: '/quality'
+      fullPath: '/quality'
+      preLoaderRoute: typeof AppQualityRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/team': {
       id: '/_app/team'
       path: '/team'
@@ -310,6 +329,7 @@ interface AppRouteChildren {
   AppLeadsRoute: typeof AppLeadsRoute
   AppMonitorRoute: typeof AppMonitorRoute
   AppPlaybooksRoute: typeof AppPlaybooksRoute
+  AppQualityRoute: typeof AppQualityRoute
   AppTeamRoute: typeof AppTeamRoute
 }
 
@@ -324,6 +344,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLeadsRoute: AppLeadsRoute,
   AppMonitorRoute: AppMonitorRoute,
   AppPlaybooksRoute: AppPlaybooksRoute,
+  AppQualityRoute: AppQualityRoute,
   AppTeamRoute: AppTeamRoute,
 }
 

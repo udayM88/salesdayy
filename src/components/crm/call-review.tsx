@@ -15,6 +15,7 @@ import { analyzeCall } from "@/lib/call-review.functions";
 import { auditSchema, auditScore, segmentSchema, transcriptText } from "@/lib/call-review";
 import { reportPdf, saveDownload, transcriptWord } from "@/lib/call-review-export";
 import { formatDuration } from "@/lib/crm";
+import { QualityPanel } from "@/components/crm/quality-panel";
 
 export function CallReview({
   callId,
@@ -338,6 +339,7 @@ export function CallReview({
                 )}
               </TabsContent>
             </Tabs>
+            <QualityPanel callId={callId} />
             {text === "" ? null : (
               <div className="flex flex-wrap gap-2 border-t pt-3">
                 <Button

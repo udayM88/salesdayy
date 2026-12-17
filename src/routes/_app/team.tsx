@@ -6,6 +6,8 @@ import { Mail, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminOnly, PageHeader } from "@/components/crm/page-bits";
+import { MemberActions } from "@/components/crm/member-actions";
+import { ShiftSchedule } from "@/components/crm/shift-schedule";
 import { useMe } from "@/hooks/use-auth";
 import { inviteTeamMember } from "@/lib/team.functions";
 import { inviteSchema } from "@/lib/team";
@@ -125,7 +127,7 @@ function TeamPage(): React.JSX.Element {
     <section>
       <PageHeader
         title="Team"
-        subtitle="Invite @thesalesbridge.com users. Only the super admin can create other admins."
+        subtitle="Invite users, manage access and assign BDR shift timings in India time."
         actions={
           <Button
             onClick={() => {
@@ -156,15 +158,21 @@ function TeamPage(): React.JSX.Element {
                 <th className="px-4 py-3 font-medium">User</th>
                 <th className="px-4 py-3 font-medium">Job title</th>
                 <th className="px-4 py-3 font-medium">Role</th>
-                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Presence</th>
+                <th className="px-4 py-3 font-medium">Access</th>
                 <th className="px-4 py-3 font-medium">Added</th>
+                <th className="px-4 py-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {(members.data ?? []).map((member) => (
                 <tr key={member.id}>
                   <td className="px-4 py-3">
-                    <p className="font-medium">{member.full_name}</p>
+                    <p className="font-medium">
+                      {member.access_status === "deleted"
+                        ? `Former user · ${member.full_name}`
+                        : member.full_name}
+                    </p>
                     <p className="text-xs text-muted-foreground">{member.email}</p>
                   </td>
                   <td className="px-4 py-3">{member.title}</td>
@@ -178,8 +186,19 @@ function TeamPage(): React.JSX.Element {
                     </Badge>
                   </td>
                   <td className="px-4 py-3 capitalize">{member.status.replaceAll("_", " ")}</td>
+                  <td className="px-4 py-3 capitalize">
+                    {member.access_status === "deleted" ? "Former user" : member.access_status}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {new Date(member.created_at).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex min-w-56 flex-wrap gap-1">
+                      {member.role === "bdr" && member.access_status !== "deleted" ? (
+                        <ShiftSchedule userId={member.id} name={member.full_name} />
+                      ) : null}
+                      <MemberActions member={member} />
+                    </div>
                   </td>
                 </tr>
               ))}

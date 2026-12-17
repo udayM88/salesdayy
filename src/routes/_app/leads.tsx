@@ -24,20 +24,28 @@ import { useBdrs, useCampaigns, useLeads } from "@/hooks/use-crm-data";
 import { LEAD_STATUSES, LEAD_STATUS_LABEL, fullName, mapImportRows } from "@/lib/crm";
 import type { ImportCell } from "@/lib/crm";
 import { ResearchIntake } from "@/components/crm/research-intake";
-import { LeadQuality } from "@/components/crm/lead-quality";
-import { allContacts, contactsCsv } from "@/lib/research";
-import { saveDownload } from "@/lib/call-review-export";
+import { DataExport } from "@/components/crm/data-export";
 
 export const Route = createFileRoute("/_app/leads")({
-  validateSearch: z.object({ page: z.number().optional() }),
+  validateSearch: z.object({
+    page: z.number().default(1),
+    q: z.string().default(""),
+    campaign: z.string().default("all"),
+    status: z.string().default("all"),
+    schedule: z.string().default("all"),
+    owner: z.string().default("all"),
+  }),
   head: () => ({
     meta: [
-      { title: "Leads — PulseDial" },
-      { name: "description", content: "Manage prospects, campaigns and assigned lead batches." },
-      { property: "og:title", content: "Leads — PulseDial" },
+      { title: "Data — PulseDial" },
+      {
+        name: "description",
+        content: "Manage researched contacts, campaign audiences, assignments and exports.",
+      },
+      { property: "og:title", content: "Data — PulseDial" },
       {
         property: "og:description",
-        content: "Manage prospects, campaigns and assigned lead batches.",
+        content: "Manage researched contacts, campaign audiences, assignments and exports.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -59,17 +67,27 @@ function LeadsPage(): React.JSX.Element {
   const leads = useLeads();
   const campaigns = useCampaigns();
   const bdrs = useBdrs();
-  const [search, setSearch] = useState("");
-  const [campaign, setCampaign] = useState(ALL);
-  const [status, setStatus] = useState(ALL);
-  const [scheduleFilter, setScheduleFilter] = useState("all");
-  const [owner, setOwner] = useState(ALL);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [assignTo, setAssignTo] = useState("");
   const [importCampaign, setImportCampaign] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const search = params.q;
+  const campaign = params.campaign;
+  const status = params.status;
+  const scheduleFilter = params.schedule;
+  const owner = params.owner;
+  const updateFilter = (
+    key: "q" | "campaign" | "status" | "schedule" | "owner",
+    value: string,
+  ): void => {
+    void navigate({ to: ".", search: (previous) => ({ ...previous, [key]: value, page: 1 }) });
+  };
+  const setSearch = (value: string): void => { updateFilter("q", value); };
+  const setCampaign = (value: string): void => { updateFilter("campaign", value); };
+  const setStatus = (value: string): void => { updateFilter("status", value); };
+  const setScheduleFilter = (value: string): void => { updateFilter("schedule", value); };
+  const setOwner = (value: string): void => { updateFilter("owner", value); };
 
   const nameOf = (id: string | null): string =>
     id === null ? "Unassigned" : (bdrs.data?.find((b) => b.id === id)?.full_name ?? "—");
@@ -175,54 +193,19 @@ function LeadsPage(): React.JSX.Element {
   return (
     <section>
       <PageHeader
-        title={isAdmin ? "Leads" : "My Leads"}
+        title={isAdmin ? "Data" : "My Data"}
         subtitle={
           isAdmin
-            ? "Filter, import and assign leads to your BDRs."
-            : "Every lead assigned to you, including ones you've finished."
+            ? "Filter, import, assign and export your central contact database."
+            : "Every contact assigned to you, including ones you've finished."
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ResearchIntake />
-            <LeadQuality />
             {isAdmin ? (
-              <>
-                {[
-                  { label: "Export all contacts", id: null },
-                  { label: "Export campaign contacts", id: campaign === ALL ? null : campaign },
-                ].map((item) => (
-                  <Button
-                    key={item.label}
-                    variant="outline"
-                    disabled={
-                      exporting || (item.label === "Export campaign contacts" && campaign === ALL)
-                    }
-                    onClick={() => {
-                      setExporting(true);
-                      void allContacts(item.id)
-                        .then((contacts) => {
-                          saveDownload(
-                            new Blob([contactsCsv(contacts)], { type: "text/csv;charset=utf-8" }),
-                            item.id === null
-                              ? "all-contacts.csv"
-                              : `campaign-${item.id}-contacts.csv`,
-                          );
-                          toast.success(`Exported ${contacts.length} contacts.`);
-                          return null;
-                        })
-                        .catch(() => {
-                          toast.error("Export failed. No file was created.");
-                        })
-                        .finally(() => {
-                          setExporting(false);
-                        });
-                    }}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-              </>
-            ) : null}
+              <DataExport campaigns={campaigns.data ?? []} bdrs={bdrs.data ?? []} />
+            ) : (
+              <ResearchIntake />
+            )}
             <Select value={importCampaign} onValueChange={setImportCampaign}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Import into campaign…" />

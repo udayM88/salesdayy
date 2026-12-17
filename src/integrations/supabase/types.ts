@@ -14,6 +14,128 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_activity_events: {
+        Row: {
+          actor_id: string | null
+          call_id: string | null
+          campaign_id: string | null
+          event_type: string
+          id: string
+          lead_id: string | null
+          metadata: NonNullable<Json>
+          occurred_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          call_id?: string | null
+          campaign_id?: string | null
+          event_type: string
+          id?: string
+          lead_id?: string | null
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          call_id?: string | null
+          campaign_id?: string | null
+          event_type?: string
+          id?: string
+          lead_id?: string | null
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_activity_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_activity_events_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_activity_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_activity_events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_activity_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_shift_schedules: {
+        Row: {
+          created_at: string
+          created_by: string
+          effective_from: string
+          end_time: string
+          id: string
+          start_time: string
+          user_id: string
+          workdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          effective_from: string
+          end_time: string
+          id?: string
+          start_time: string
+          user_id: string
+          workdays: number[]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          effective_from?: string
+          end_time?: string
+          id?: string
+          start_time?: string
+          user_id?: string
+          workdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_shift_schedules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_shift_schedules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       battlecards: {
         Row: {
           active: boolean
@@ -351,11 +473,49 @@ export type Database = {
         }
         Relationships: []
       }
+      dashboard_layouts: {
+        Row: {
+          id: string
+          is_default: boolean
+          layout: NonNullable<Json>
+          role: Database["public"]["Enums"]["app_role"] | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          is_default?: boolean
+          layout?: NonNullable<Json>
+          role?: Database["public"]["Enums"]["app_role"] | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          id?: string
+          is_default?: boolean
+          layout?: NonNullable<Json>
+          role?: Database["public"]["Enums"]["app_role"] | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dashboard_layouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_quality_reviews: {
         Row: {
           call_id: string
           created_at: string
+          delivery_route: string | null
           feedback: string
+          human_rating: number | null
           id: string
           lead_id: string
           reviewed_at: string | null
@@ -367,7 +527,9 @@ export type Database = {
         Insert: {
           call_id: string
           created_at?: string
+          delivery_route?: string | null
           feedback?: string
+          human_rating?: number | null
           id?: string
           lead_id: string
           reviewed_at?: string | null
@@ -378,7 +540,9 @@ export type Database = {
         Update: {
           call_id?: string
           created_at?: string
+          delivery_route?: string | null
           feedback?: string
+          human_rating?: number | null
           id?: string
           lead_id?: string
           reviewed_at?: string | null
@@ -504,6 +668,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          access_changed_at: string | null
+          access_changed_by: string | null
+          access_status: string
           created_at: string
           email: string
           full_name: string
@@ -514,6 +681,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_changed_at?: string | null
+          access_changed_by?: string | null
+          access_status?: string
           created_at?: string
           email?: string
           full_name?: string
@@ -523,6 +693,9 @@ export type Database = {
           title?: string
         }
         Update: {
+          access_changed_at?: string | null
+          access_changed_by?: string | null
+          access_status?: string
           created_at?: string
           email?: string
           full_name?: string
@@ -531,7 +704,15 @@ export type Database = {
           status_since?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_access_changed_by_fkey"
+            columns: ["access_changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       shifts: {
         Row: {
@@ -648,6 +829,14 @@ export type Database = {
       claim_callback: {
         Args: { _expected_at: string; _lead_id: string }
         Returns: boolean
+      }
+      dashboard_snapshot: {
+        Args: { _agent: string; _campaign: string; _from: string; _to: string }
+        Returns: Json
+      }
+      dashboard_snapshot_filtered: {
+        Args: { _agent: string; _campaign: string; _from: string; _to: string }
+        Returns: Json
       }
       has_role: {
         Args: {
