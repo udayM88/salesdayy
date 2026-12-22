@@ -91,79 +91,95 @@ function SignInPage(): React.JSX.Element {
   };
 
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground lg:flex">
-        <div className="flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-            <Phone className="size-4" />
+    <div className="login-page grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+      <aside className="login-visual relative hidden min-h-screen flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
+        <img
+          src="/login-sales-desk.webp"
+          alt=""
+          className="absolute inset-0 size-full object-cover object-[68%_center]"
+        />
+        <div className="relative z-10 flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
+            <Phone className="size-5" strokeWidth={2.2} />
           </span>
-          <span className="text-lg font-semibold text-sidebar-accent-foreground">PulseDial</span>
+          <span className="text-xl font-bold tracking-[-0.04em] text-sidebar-accent-foreground">
+            PulseDial
+          </span>
         </div>
-        <div className="space-y-3">
-          <h2 className="text-3xl font-semibold leading-tight text-sidebar-accent-foreground">
-            Every dial logged.
-            <br />
-            Every prospect verified.
+        <div className="relative z-10 max-w-xl pb-4">
+          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.055em] text-sidebar-accent-foreground xl:text-5xl">
+            From first dial to final follow-up.
           </h2>
-          <p className="max-w-sm text-sm opacity-80">
-            Campaign batches, a browser softphone with required call wrap-up, shift tracking and
-            live supervision in one console.
+          <p className="mt-5 max-w-md text-base leading-7 text-sidebar-foreground">
+            Open your queue, verify the prospect, and log each outcome in one focused workspace.
           </p>
         </div>
-        <p className="text-xs opacity-60">Lead-generation operations console</p>
-      </div>
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-sm space-y-6">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-            <p className="text-sm text-muted-foreground">
-              Use your @thesalesbridge.com work account.
-            </p>
-          </div>
+      </aside>
+      <main className="flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:px-12 xl:px-20">
+        <div className="flex items-center gap-2.5 lg:hidden">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Phone className="size-4" />
+          </span>
+          <span className="text-lg font-bold tracking-[-0.04em]">PulseDial</span>
+        </div>
+        <div className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[420px]">
+            <div className="mb-9">
+              <h1 className="text-3xl font-semibold tracking-[-0.055em] text-foreground sm:text-4xl">
+                Welcome back
+              </h1>
+              <p className="mt-3 text-[15px] leading-6 text-muted-foreground">
+                Sign in with your Sales Bridge work account.
+              </p>
+            </div>
           <form
-            className="space-y-3"
+            className="space-y-5"
             onSubmit={(ev) => {
               ev.preventDefault();
               void signIn(email, password, "form");
             }}
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-sm font-semibold">Work email</Label>
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
+                placeholder="you@thesalesbridge.com"
                 required
+                className="h-12 rounded-xl bg-card px-4 text-[15px] shadow-none"
                 value={email}
                 onChange={(ev) => {
                   setEmail(ev.target.value);
                 }}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
+                placeholder="Enter your password"
                 required
+                className="h-12 rounded-xl bg-card px-4 text-[15px] shadow-none"
                 value={password}
                 onChange={(ev) => {
                   setPassword(ev.target.value);
                 }}
               />
             </div>
-            {error === null ? null : <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy !== null}>
+            {error === null ? null : <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="mt-1 h-12 w-full rounded-xl text-[15px] font-semibold" disabled={busy !== null}>
               {busy === "form" ? "Signing in…" : "Sign in"}
             </Button>
           </form>
           {preview ? (
-            <div className="space-y-2">
-              <p className="text-center text-xs uppercase tracking-wide text-muted-foreground">
-                Preview demo logins
-              </p>
+            <div className="mt-8 space-y-3 border-t border-border pt-6">
+              <p className="text-sm font-medium text-muted-foreground">Explore the preview workspace</p>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                className="h-11 w-full justify-start rounded-xl bg-card px-4"
                 disabled={busy !== null}
                 onClick={() => {
                   void demo("admin");
@@ -174,7 +190,7 @@ function SignInPage(): React.JSX.Element {
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                className="h-11 w-full justify-start rounded-xl bg-card px-4"
                 disabled={busy !== null}
                 onClick={() => {
                   void demo("bdr");
@@ -185,11 +201,12 @@ function SignInPage(): React.JSX.Element {
               </Button>
             </div>
           ) : null}
-          <p className="text-xs text-muted-foreground">
-            Accounts are invitation-only. Your admin can invite you from Team.
+          <p className="mt-8 text-sm leading-6 text-muted-foreground">
+            Need access? Ask your admin for an invitation from Team.
           </p>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

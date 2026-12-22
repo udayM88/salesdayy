@@ -8,8 +8,25 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/manrope";
 
 @custom-variant dark (&:is(.dark *));
+
+.login-page {
+  font-family: "Manrope Variable", "Segoe UI", sans-serif;
+}
+
+.login-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    oklch(0.13 0.025 230 / 48%) 0%,
+    oklch(0.13 0.025 230 / 8%) 35%,
+    oklch(0.1 0.025 230 / 88%) 100%
+  );
+}
 
 /*
  * Design system definition.

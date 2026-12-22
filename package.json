@@ -1,5 +1,6 @@
 {
   "name": "tanstack_start_ts",
+  "version": "0.1.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -19,6 +20,7 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/ai-gateway": "^0.3.6",
     "@radix-ui/react-accordion": "^1.2.12",
