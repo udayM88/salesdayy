@@ -17,27 +17,37 @@
   position: absolute;
   inset: 1.5rem;
   z-index: 1;
-  border: 1px solid oklch(0.99 0.01 95 / 58%);
+  border: 1px solid oklch(1 0 0 / 84%);
   border-radius: 1.5rem;
   box-shadow:
-    0 0 0 1px oklch(1 0 0 / 16%),
-    0 24px 70px oklch(0.05 0.03 240 / 35%);
+    0 0 0 1px oklch(0.8 0.02 250 / 18%),
+    0 24px 70px oklch(0.24 0.03 250 / 16%);
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    oklch(0.13 0.025 230 / 48%) 0%,
-    oklch(0.13 0.025 230 / 8%) 35%,
-    oklch(0.1 0.025 230 / 88%) 100%
+    oklch(1 0 0 / 28%) 0%,
+    oklch(1 0 0 / 4%) 38%,
+    oklch(1 0 0 / 24%) 100%
   );
 }
 
 .login-visual-image {
-  border: 1px solid oklch(0.99 0.01 95 / 58%);
+  border: 1px solid oklch(1 0 0 / 88%);
   border-radius: 1.5rem;
   box-shadow:
-    0 0 0 1px oklch(1 0 0 / 16%),
-    0 24px 70px oklch(0.05 0.03 240 / 35%);
+    0 0 0 1px oklch(0.8 0.02 250 / 18%),
+    0 24px 70px oklch(0.24 0.03 250 / 16%);
+  filter: brightness(1.24) saturate(0.78) contrast(0.9);
   transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-visual-copy {
+  border: 1px solid oklch(1 0 0 / 72%);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  background: oklch(1 0 0 / 76%);
+  box-shadow: 0 16px 36px oklch(0.24 0.03 250 / 12%);
+  backdrop-filter: blur(12px);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -131,8 +131,8 @@ function SignInPage(): React.JSX.Element {
   };
 
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-      <aside className="login-visual relative hidden min-h-screen flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
+    <div className="login-page grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+      <aside className="login-visual relative hidden min-h-dvh flex-col justify-between overflow-hidden bg-white p-10 text-foreground lg:flex xl:p-14">
         <img
           src="/login-sales-desk.webp"
           alt=""
@@ -142,20 +142,20 @@ function SignInPage(): React.JSX.Element {
           <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
             <Phone className="size-5" strokeWidth={2.2} />
           </span>
-          <span className="text-xl font-bold tracking-[-0.04em] text-sidebar-accent-foreground">
+          <span className="text-xl font-bold tracking-[-0.04em] text-foreground">
             PulseDial
           </span>
         </div>
-        <div className="relative z-10 max-w-xl pb-4">
-          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.055em] text-sidebar-accent-foreground xl:text-5xl">
+        <div className="login-visual-copy relative z-10 max-w-xl">
+          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.055em] text-foreground xl:text-5xl">
             From first dial to final follow-up.
           </h2>
-          <p className="mt-5 max-w-md text-base leading-7 text-sidebar-foreground">
+          <p className="mt-5 max-w-md text-base leading-7 text-muted-foreground">
             Open your queue, verify the prospect, and log each outcome in one focused workspace.
           </p>
         </div>
       </aside>
-      <main className="flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:px-12 xl:px-20">
+      <main className="flex min-h-dvh flex-col bg-white px-6 py-8 sm:px-10 lg:px-12 xl:px-20">
         <div className="flex items-center gap-2.5 lg:hidden">
           <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Phone className="size-4" />
