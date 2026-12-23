@@ -328,6 +328,42 @@
   background: oklch(0.97 0.035 85);
 }
 
+.dashboard-metric[data-tone="red"],
+.dashboard-activity-icon[data-tone="red"] {
+  border-color: oklch(0.62 0.18 25 / 30%);
+  background: oklch(0.97 0.035 25);
+}
+
+.dashboard-metric-icon[data-tone="teal"],
+.dashboard-activity-icon[data-tone="teal"] {
+  background: oklch(0.76 0.11 170 / 28%);
+  color: oklch(0.38 0.1 170);
+}
+
+.dashboard-metric-icon[data-tone="blue"],
+.dashboard-activity-icon[data-tone="blue"] {
+  background: oklch(0.76 0.12 250 / 28%);
+  color: oklch(0.38 0.11 250);
+}
+
+.dashboard-metric-icon[data-tone="violet"],
+.dashboard-activity-icon[data-tone="violet"] {
+  background: oklch(0.78 0.11 300 / 28%);
+  color: oklch(0.4 0.1 300);
+}
+
+.dashboard-metric-icon[data-tone="amber"],
+.dashboard-activity-icon[data-tone="amber"] {
+  background: oklch(0.82 0.12 78 / 30%);
+  color: oklch(0.43 0.1 68);
+}
+
+.dashboard-metric-icon[data-tone="red"],
+.dashboard-activity-icon[data-tone="red"] {
+  background: oklch(0.8 0.14 25 / 25%);
+  color: oklch(0.44 0.14 25);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

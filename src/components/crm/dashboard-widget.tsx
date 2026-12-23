@@ -1,13 +1,33 @@
 import { useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  BarChart3,
+  Clock3,
+  PhoneCall,
+  PhoneMissed,
+  PhoneOutgoing,
+  UsersRound,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { AgentDashboard } from "@/components/crm/agent-dashboard";
 import { StatusDot } from "@/components/crm/app-shell";
 import { AGENT_TONE } from "@/components/crm/page-bits";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -30,15 +50,24 @@ function Metric({
   value,
   hint,
   tone = "teal",
+  icon: Icon,
 }: {
   label: string;
   value: string;
   hint?: string;
-  tone?: "teal" | "blue" | "violet" | "amber";
+  tone?: "teal" | "blue" | "violet" | "amber" | "red";
+  icon?: LucideIcon;
 }): JSX.Element {
   return (
     <div className="dashboard-metric rounded-xl border p-4" data-tone={tone}>
-      <p className="text-xs font-semibold opacity-75">{label}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-semibold opacity-75">{label}</p>
+        {Icon === undefined ? null : (
+          <span className="dashboard-metric-icon grid size-9 shrink-0 place-items-center rounded-xl" data-tone={tone}>
+            <Icon className="size-4" />
+          </span>
+        )}
+      </div>
       <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{value}</p>
       {hint === undefined ? null : <p className="mt-1 text-xs opacity-75">{hint}</p>}
     </div>
@@ -60,6 +89,40 @@ function EmptyWidget({ children }: { children: ReactNode }): JSX.Element {
     <p className="rounded-md border border-dashed p-5 text-center text-sm text-muted-foreground">
       {children}
     </p>
+  );
+}
+
+function activityTone(eventType: string): "teal" | "blue" | "violet" | "amber" | "red" {
+  if (eventType.includes("missed") || eventType.includes("failed")) {
+    return "red";
+  }
+  if (eventType.includes("call") || eventType.includes("dial")) {
+    return "blue";
+  }
+  if (eventType.includes("quality") || eventType.includes("review")) {
+    return "violet";
+  }
+  if (eventType.includes("attendance") || eventType.includes("break")) {
+    return "amber";
+  }
+  return "teal";
+}
+
+function ActivityIcon({ eventType }: { eventType: string }): JSX.Element {
+  const tone = activityTone(eventType);
+  const Icon = eventType.includes("missed") || eventType.includes("failed")
+    ? PhoneMissed
+    : eventType.includes("call") || eventType.includes("dial")
+      ? PhoneOutgoing
+      : eventType.includes("quality") || eventType.includes("review")
+        ? BarChart3
+        : eventType.includes("attendance") || eventType.includes("break")
+          ? Clock3
+          : UsersRound;
+  return (
+    <span className="dashboard-activity-icon grid size-9 shrink-0 place-items-center rounded-xl" data-tone={tone}>
+      <Icon className="size-4" />
+    </span>
   );
 }
 
@@ -98,16 +161,92 @@ function ActivityWidget({ activity }: { activity: Array<ActivityItem> }): JSX.El
         {filtered.map((item) => (
           <li
             key={item.id}
-            className="flex items-start justify-between gap-4 border-b py-2 text-sm last:border-0"
+            className="flex items-center gap-3 border-b py-3 text-sm last:border-0"
           >
-            <span>{activityLabel(item)}</span>
-            <time className="shrink-0 text-xs text-muted-foreground">
-              {indiaTime(item.occurred_at)}
-            </time>
+            <ActivityIcon eventType={item.event_type} />
+            <span className="min-w-0 flex-1 truncate font-medium">{activityLabel(item)}</span>
+            <time className="shrink-0 text-xs text-muted-foreground">{indiaTime(item.occurred_at)}</time>
           </li>
         ))}
       </ol>
     </div>
+  );
+}
+
+function DispositionsWidget({ snapshot }: { snapshot: DashboardSnapshot }): JSX.Element {
+  const data = snapshot.dispositions.map((item) => ({
+    ...item,
+    label: DISPOSITION_LABEL[item.name],
+  }));
+  const [activeDisposition, setActiveDisposition] = useState<string | null>(null);
+  if (data.length === 0) {
+    return <EmptyWidget>No disposed calls in this period.</EmptyWidget>;
+  }
+  return (
+    <Tabs defaultValue="donut" className="w-full">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">Select a segment to inspect an outcome.</p>
+        <TabsList>
+          <TabsTrigger value="donut">Donut</TabsTrigger>
+          <TabsTrigger value="bars">Bars</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="donut" className="mt-0">
+        <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(9rem,0.9fr)]">
+          <ChartContainer config={{ value: { label: "Calls", color: "var(--chart-1)" } }} className="h-60 w-full min-w-0 aspect-auto">
+            <PieChart accessibilityLayer>
+              <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+              <Pie
+                data={data}
+                dataKey="value"
+                nameKey="label"
+                innerRadius={56}
+                outerRadius={84}
+                paddingAngle={3}
+                strokeWidth={2}
+              >
+                {data.map((item, index) => (
+                  <Cell
+                    key={item.name}
+                    fill={`var(--chart-${(index % 5) + 1})`}
+                    opacity={activeDisposition === null || activeDisposition === item.label ? 1 : 0.35}
+                  />
+                ))}
+              </Pie>
+            </PieChart>
+          </ChartContainer>
+          <div className="space-y-1.5">
+            {data.map((item, index) => (
+              <button
+                key={item.name}
+                type="button"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted/60"
+                onClick={() => {
+                  setActiveDisposition(activeDisposition === item.label ? null : item.label);
+                }}
+              >
+                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: `var(--chart-${(index % 5) + 1})` }} />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="font-semibold tabular-nums">{item.value}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </TabsContent>
+      <TabsContent value="bars" className="mt-0">
+        <ChartContainer config={{ value: { label: "Calls", color: "var(--chart-1)" } }} className="h-64 w-full min-w-0 aspect-auto">
+          <BarChart accessibilityLayer data={data} layout="vertical" margin={{ left: 4, right: 8 }}>
+            <CartesianGrid horizontal={false} stroke="var(--border)" />
+            <XAxis type="number" allowDecimals={false} fontSize={12} stroke="var(--muted-foreground)" />
+            <YAxis type="category" dataKey="label" width={100} fontSize={11} stroke="var(--muted-foreground)" />
+            <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
+            <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+              {data.map((item, index) => <Cell key={item.name} fill={`var(--chart-${(index % 5) + 1})`} />)}
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -188,28 +327,42 @@ export function DashboardWidget({
   const calls = snapshot.calls;
   if (id === "overview") {
     const rate = calls.total === 0 ? 0 : Math.round((calls.connected / calls.total) * 100);
+    const missed = Math.max(0, calls.total - calls.connected);
+    const activeAgents = snapshot.agents.filter(
+      (agent) => agent.access_status === "active" && agent.status !== "offline",
+    ).length;
     return (
-      <Metrics wide>
-        <Metric label="Calls made" value={String(calls.total)} tone="blue" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <Metric label="Total calls" value={String(calls.total)} tone="blue" icon={PhoneCall} />
         <Metric
-          label="Connections"
+          label="Connected calls"
           value={String(calls.connected)}
           hint={`${rate}% connect rate`}
           tone="teal"
+          icon={PhoneOutgoing}
         />
         <Metric
-          label="Average talk"
+          label="Missed calls"
+          value={String(missed)}
+          hint="Not connected in this period"
+          tone="red"
+          icon={PhoneMissed}
+        />
+        <Metric
+          label="Avg. call duration"
           value={formatDuration(calls.avg_talk)}
           hint={`${formatHours(calls.talk_seconds)} total talk`}
           tone="violet"
+          icon={Clock3}
         />
         <Metric
-          label="Meetings"
-          value={String(calls.meetings)}
-          hint={`${calls.dnc_overrides} DNC overrides`}
+          label="Active agents"
+          value={String(activeAgents)}
+          hint={`${snapshot.agents.length} in this view`}
           tone="amber"
+          icon={UsersRound}
         />
-      </Metrics>
+      </div>
     );
   }
   if (id === "live_agents") {
@@ -221,12 +374,22 @@ export function DashboardWidget({
         {snapshot.agents.map((agent) => {
           const status = agent.status;
           const tone = AGENT_TONE[status] ?? "muted";
+          const initials = agent.name
+            .split(" ")
+            .map((part) => part.charAt(0))
+            .join("")
+            .slice(0, 2);
           return (
             <li
               key={agent.id}
-              className="flex items-center justify-between rounded-md border p-3 text-sm"
+              className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/15 p-3 text-sm transition-colors hover:bg-muted/35"
             >
-              <span className="min-w-0">
+              <Avatar className="size-9 shrink-0">
+                <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">
                   {agent.access_status === "deleted" ? `Former user · ${agent.name}` : agent.name}
                 </span>
@@ -254,41 +417,7 @@ export function DashboardWidget({
     return <AgentDashboard userId={userId} embedded />;
   }
   if (id === "dispositions") {
-    const data = snapshot.dispositions.map((item) => ({
-      ...item,
-      label: DISPOSITION_LABEL[item.name],
-    }));
-    return data.length === 0 ? (
-      <EmptyWidget>No disposed calls in this period.</EmptyWidget>
-    ) : (
-      <ChartContainer
-        config={{ value: { label: "Calls", color: "var(--chart-1)" } }}
-        className="h-64 w-full min-w-0 aspect-auto"
-      >
-        <BarChart accessibilityLayer data={data} layout="vertical" margin={{ left: 4, right: 8 }}>
-          <CartesianGrid horizontal={false} stroke="var(--border)" />
-          <XAxis
-            type="number"
-            allowDecimals={false}
-            fontSize={12}
-            stroke="var(--muted-foreground)"
-          />
-          <YAxis
-            type="category"
-            dataKey="label"
-            width={100}
-            fontSize={11}
-            stroke="var(--muted-foreground)"
-          />
-          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
-          <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-            {data.map((item, index) => (
-              <Cell key={item.name} fill={`var(--chart-${(index % 5) + 1})`} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ChartContainer>
-    );
+    return <DispositionsWidget snapshot={snapshot} />;
   }
   if (id === "data_activity") {
     return (
@@ -403,18 +532,28 @@ export function DashboardWidget({
                 <th className="py-2">Campaign</th>
                 <th>Calls</th>
                 <th>Connected</th>
+                <th>Connect rate</th>
                 <th>Meetings</th>
               </tr>
             </thead>
             <tbody className="divide-y">
-              {snapshot.campaigns.map((campaign) => (
+              {snapshot.campaigns.map((campaign) => {
+                const connectRate = campaign.calls === 0 ? 0 : Math.round((campaign.connected / campaign.calls) * 100);
+                return (
                 <tr key={campaign.id}>
                   <td className="py-2 font-medium">{campaign.name}</td>
                   <td>{campaign.calls}</td>
                   <td>{campaign.connected}</td>
+                  <td>
+                    <div className="flex min-w-28 items-center gap-2">
+                      <Progress value={connectRate} className="h-1.5" />
+                      <span className="text-xs tabular-nums text-muted-foreground">{connectRate}%</span>
+                    </div>
+                  </td>
                   <td>{campaign.meetings}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </TabsContent>

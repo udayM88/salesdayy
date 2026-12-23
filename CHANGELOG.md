@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9 — 2026-12-23
+
+- Added library-based KPI cards, avatars, progress indicators, and activity icons to the dashboard.
+- Added an interactive disposition donut/bar toggle with selectable legend items.
+- Added campaign connect-rate progress and richer live agent rows using the existing Supabase snapshot.
+
 ## 0.1.8 — 2026-12-23
 
 - Added a polished workspace loading screen with skeleton layout and progress feedback.
