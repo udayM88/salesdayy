@@ -282,6 +282,26 @@
     radial-gradient(circle at 0% 40%, oklch(0.92 0.025 250 / 42%), transparent 28%);
 }
 
+.workspace-loading {
+  background: var(--color-background);
+  background-image: radial-gradient(circle at 100% 0%, oklch(0.9 0.035 190 / 30%), transparent 26%);
+}
+
+.route-stage {
+  animation: route-enter 220ms ease-out both;
+}
+
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .dashboard-metric {
   border-color: oklch(0.75 0.04 250 / 35%);
   color: var(--foreground);

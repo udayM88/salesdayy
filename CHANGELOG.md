@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8 — 2026-12-23
+
+- Added a polished workspace loading screen with skeleton layout and progress feedback.
+- Added smooth route-level screen transitions while preserving query and form state on the current page.
+
 ## 0.1.7 — 2026-12-23
 
 - Refined the shared visual system with a quieter workspace canvas, stronger page hierarchy, and consistent surface depth.
