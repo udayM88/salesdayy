@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
+import copy from "copy-to-clipboard";
 import { toast } from "sonner";
 import { ChevronDown, Copy, Eye, EyeOff, Headphones, Phone, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,11 +22,16 @@ const DEMO_ROLES: Array<DemoRole> = ["admin", "bdr"];
 
 async function copyCredential(value: string, label: string): Promise<void> {
   try {
-    await navigator.clipboard.writeText(value);
-    toast.success(`${label} copied.`);
+    const copied = await copy(value);
+    if (copied) {
+      toast.success(`${label} copied.`);
+      return;
+    }
   } catch {
-    toast.error("Copy failed. Select the text and copy it manually.");
+    toast.error("Copy failed. Select the credential text and copy it manually.");
+    return;
   }
+  toast.error("Copy failed. Select the credential text and copy it manually.");
 }
 
 export const Route = createFileRoute("/")({
@@ -71,48 +77,55 @@ function SignInPage(): React.JSX.Element {
     }
     setBusy(key);
     setError(null);
-    if (key === "form" && demoRole !== undefined) {
-      try {
-        await seed();
-      } catch {
-        setBusy(null);
-        setError("Couldn't prepare the demo workspace. Try again.");
+    try {
+      qc.clear();
+      let result = await supabase.auth.signInWithPassword({
+        email: e.trim().toLowerCase(),
+        password: p,
+      });
+      if (
+        result.error !== null &&
+        result.error.status === 400 &&
+        demoRole !== undefined &&
+        p === DEMO_ACCOUNTS[demoRole].password
+      ) {
+        try {
+          await seed();
+        } catch {
+          setError("This demo account is not ready here. Ask the workspace owner to prepare it.");
+          return;
+        }
+        result = await supabase.auth.signInWithPassword({
+          email: e.trim().toLowerCase(),
+          password: p,
+        });
+      }
+      if (result.error !== null) {
+        setError("That email and password don't match an account.");
         return;
       }
-    }
-    qc.clear();
-    const { data: signedIn, error: err } = await supabase.auth.signInWithPassword({
-      email: e.trim().toLowerCase(),
-      password: p,
-    });
-    if (err !== null) {
-      setError("That email and password don't match an account.");
-    }
-    if (err === null && signedIn.user !== null) {
-      const { data: allowed, error: accessError } = await supabase.rpc("has_workspace_access", {
-        _user_id: signedIn.user.id,
-      });
-      if (accessError !== null || !allowed) {
-        await supabase.auth.signOut();
-        qc.clear();
-        setError(
-          "This account cannot access the workspace. It may be suspended, removed, or missing a verified @thesalesbridge.com email.",
-        );
+      if (result.data.user !== null) {
+        const { data: allowed, error: accessError } = await supabase.rpc("has_workspace_access", {
+          _user_id: result.data.user.id,
+        });
+        if (accessError !== null || !allowed) {
+          await supabase.auth.signOut();
+          qc.clear();
+          setError(
+            demoRole === undefined
+              ? "This account cannot access the workspace. It may be suspended, removed, or missing a verified @thesalesbridge.com email."
+              : "Preview demo access is disabled. Ask the workspace owner to enable it from Team.",
+          );
+        }
       }
+    } catch {
+      setError("Couldn't reach the workspace. Check your connection and try again.");
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   };
 
   const demo = async (role: DemoRole): Promise<void> => {
-    setBusy(role);
-    setError(null);
-    try {
-      await seed();
-    } catch {
-      setBusy(null);
-      setError("Couldn't prepare the demo workspace. Try again.");
-      return;
-    }
     const acct = DEMO_ACCOUNTS[role];
     await signIn(acct.email, acct.password, role);
   };

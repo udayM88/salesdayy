@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4 — 2026-12-23
+
+- Sign in to existing demo accounts before attempting server-side setup, so local preview works without a service role key.
+- Show actionable demo access and connection errors, and always release the loading state.
+- Use a clipboard utility with browser fallback for the demo credential copy buttons.
+
 ## 0.1.3 — 2026-12-23
 
 - Showed preview demo email and password for each role on the sign-in page.
