@@ -1,10 +1,13 @@
 import type { JSX, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { AgentDashboard } from "@/components/crm/agent-dashboard";
 import { StatusDot } from "@/components/crm/app-shell";
 import { AGENT_TONE } from "@/components/crm/page-bits";
 import { Button } from "@/components/ui/button";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNow } from "@/hooks/use-attendance";
 import { useBdrs } from "@/hooks/use-crm-data";
 import { useAttendanceReport } from "@/lib/attendance-data";
@@ -18,16 +21,24 @@ function Metric({
   label,
   value,
   hint,
+  tone = "teal",
 }: {
   label: string;
   value: string;
   hint?: string;
+  tone?: "teal" | "blue" | "violet" | "amber";
 }): JSX.Element {
+  const tones = {
+    teal: "border-teal-200 bg-teal-50 text-teal-950",
+    blue: "border-blue-200 bg-blue-50 text-blue-950",
+    violet: "border-violet-200 bg-violet-50 text-violet-950",
+    amber: "border-amber-200 bg-amber-50 text-amber-950",
+  };
   return (
-    <div className="rounded-md bg-muted/35 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
-      {hint === undefined ? null : <p className="text-xs text-muted-foreground">{hint}</p>}
+    <div className={`rounded-xl border p-4 ${tones[tone]}`}>
+      <p className="text-xs font-semibold opacity-75">{label}</p>
+      <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{value}</p>
+      {hint === undefined ? null : <p className="mt-1 text-xs opacity-75">{hint}</p>}
     </div>
   );
 }
@@ -51,7 +62,7 @@ function AttendanceWidget(): JSX.Element {
   const range = attendanceRange("day", indiaDate(now), "", "", "");
   const report = useAttendanceReport(bdrs.data ?? [], range, "all", now);
   if (report.isPending) {
-    return <p className="text-sm text-muted-foreground">Loading today’s attendance…</p>;
+    return <div className="grid gap-2 sm:grid-cols-2" role="status" aria-label="Loading attendance">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}</div>;
   }
   if (report.isError) {
     return (
@@ -65,14 +76,16 @@ function AttendanceWidget(): JSX.Element {
   return (
     <div className="space-y-3">
       <Metrics>
-        <Metric label="Late today" value={String(late)} />
+        <Metric label="Late today" value={String(late)} tone="amber" />
         <Metric
           label="Working time"
           value={formatHours(rows.reduce((sum, row) => sum + row.workedSeconds, 0))}
+          tone="blue"
         />
         <Metric
           label="Break time"
           value={formatHours(rows.reduce((sum, row) => sum + row.breakSeconds, 0))}
+          tone="violet"
         />
         <Metric label="On shift" value={String(rows.filter((row) => row.openShift).length)} />
       </Metrics>
@@ -115,21 +128,24 @@ export function DashboardWidget({
     const rate = calls.total === 0 ? 0 : Math.round((calls.connected / calls.total) * 100);
     return (
       <Metrics wide>
-        <Metric label="Calls made" value={String(calls.total)} />
+        <Metric label="Calls made" value={String(calls.total)} tone="blue" />
         <Metric
           label="Connections"
           value={String(calls.connected)}
           hint={`${rate}% connect rate`}
+          tone="teal"
         />
         <Metric
           label="Average talk"
           value={formatDuration(calls.avg_talk)}
           hint={`${formatHours(calls.talk_seconds)} total talk`}
+          tone="violet"
         />
         <Metric
           label="Meetings"
           value={String(calls.meetings)}
           hint={`${calls.dnc_overrides} DNC overrides`}
+          tone="amber"
         />
       </Metrics>
     );
@@ -183,9 +199,8 @@ export function DashboardWidget({
     return data.length === 0 ? (
       <EmptyWidget>No disposed calls in this period.</EmptyWidget>
     ) : (
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ left: 30 }}>
+      <ChartContainer config={{ value: { label: "Calls", color: "var(--chart-1)" } }} className="h-64 w-full min-w-0 aspect-auto">
+          <BarChart accessibilityLayer data={data} layout="vertical" margin={{ left: 4, right: 8 }}>
             <CartesianGrid horizontal={false} stroke="var(--border)" />
             <XAxis
               type="number"
@@ -196,15 +211,16 @@ export function DashboardWidget({
             <YAxis
               type="category"
               dataKey="label"
-              width={130}
+              width={100}
               fontSize={11}
               stroke="var(--muted-foreground)"
             />
-            <Tooltip cursor={{ fill: "var(--muted)" }} />
-            <Bar dataKey="value" fill="var(--primary)" radius={[0, 4, 4, 0]} />
+            <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
+            <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+              {data.map((item, index) => <Cell key={item.name} fill={`var(--chart-${index % 5 + 1})`} />)}
+            </Bar>
           </BarChart>
-        </ResponsiveContainer>
-      </div>
+      </ChartContainer>
     );
   }
   if (id === "data_activity") {
@@ -269,7 +285,22 @@ export function DashboardWidget({
     return snapshot.campaigns.length === 0 ? (
       <EmptyWidget>No campaign activity matches these filters.</EmptyWidget>
     ) : (
-      <div className="overflow-x-auto">
+      <Tabs defaultValue="chart" className="w-full">
+        <TabsList className="mb-3"><TabsTrigger value="chart">Chart</TabsTrigger><TabsTrigger value="table">Table</TabsTrigger></TabsList>
+        <TabsContent value="chart">
+          <ChartContainer config={{ calls: { label: "Calls", color: "var(--chart-2)" }, connected: { label: "Connected", color: "var(--chart-1)" }, meetings: { label: "Meetings", color: "var(--chart-3)" } }} className="h-72 w-full min-w-0 aspect-auto">
+            <BarChart accessibilityLayer data={snapshot.campaigns} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} interval={0} angle={-20} height={64} tickMargin={8} />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} fontSize={11} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="calls" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="connected" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="meetings" fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ChartContainer>
+        </TabsContent>
+        <TabsContent value="table" className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
@@ -290,7 +321,8 @@ export function DashboardWidget({
             ))}
           </tbody>
         </table>
-      </div>
+        </TabsContent>
+      </Tabs>
     );
   }
   if (id === "leaderboard") {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 — 2026-12-23
+
+- Gave Admin and BDR dashboards a stronger visual hierarchy, colored live metrics, and responsive filter layout.
+- Added data-driven Recharts outcome and campaign views with tooltips and a chart/table switch.
+- Replaced native dashboard dragging with dnd-kit sorting while keeping accessible move controls.
+- Unified Radix select styling and added skeletons to attendance, activity, and shift states.
+
 ## 0.1.4 — 2026-12-23
 
 - Sign in to existing demo accounts before attempting server-side setup, so local preview works without a service role key.

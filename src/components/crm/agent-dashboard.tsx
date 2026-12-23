@@ -6,6 +6,7 @@ import { PageHeader, Stat } from "@/components/crm/page-bits";
 import { shiftWorkSeconds, formatDuration } from "@/lib/crm";
 import { useSoftphone } from "@/components/crm/softphone";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function AgentDashboard({
   userId,
@@ -68,8 +69,10 @@ export function AgentDashboard({
           subtitle="Your shift, breaks and calling activity. Working time excludes breaks."
         />
       )}
-      {shift.isPending ? (
-        <p>Loading your shift…</p>
+      {shift.isPending || (shift.data !== null && shift.data !== undefined && details.isPending) ? (
+        <div role="status" aria-label="Loading shift summary" className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}
+        </div>
       ) : shift.isError || details.isError ? (
         <div>
           <p role="alert">Your shift summary could not load.</p>
@@ -92,7 +95,7 @@ export function AgentDashboard({
             {shift.data?.clock_out === null ? "Current shift" : "Most recent completed shift"} ·
             Clock-in: {new Date(shift.data?.clock_in ?? "").toLocaleString()}
           </p>
-          <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={embedded ? "mb-6 grid gap-3 sm:grid-cols-2" : "mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
             <Stat
               label="Status"
               value={

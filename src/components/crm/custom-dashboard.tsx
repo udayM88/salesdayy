@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import type { DragEvent, JSX, ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
+import { DragDropProvider } from "@dnd-kit/react";
+import { useSortable } from "@dnd-kit/react/sortable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, GripVertical, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, LayoutDashboard, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { PageHeader } from "@/components/crm/page-bits";
 import { DashboardWidget } from "@/components/crm/dashboard-widget";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,6 +34,43 @@ import { cn } from "@/lib/utils";
 
 type LayoutTarget = "personal" | "admin" | "bdr";
 
+function SortableWidget({
+  item,
+  index,
+  editing,
+  children,
+}: {
+  item: LayoutItem;
+  index: number;
+  editing: boolean;
+  children: ReactNode;
+}): JSX.Element {
+  const { ref, handleRef, isDragging, isDropTarget } = useSortable({
+    id: item.id,
+    index,
+    disabled: !editing,
+  });
+  return (
+    <article
+      ref={ref}
+      className={cn(
+        "relative min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5",
+        sizeClass(item.size),
+        editing && "border-dashed",
+        isDragging && "z-10 opacity-70 shadow-xl",
+        isDropTarget && "ring-2 ring-primary/50",
+      )}
+    >
+      {editing ? (
+        <button ref={handleRef} type="button" aria-label={`Drag ${widgetDefinition(item.id)?.title ?? "widget"} to reorder`} className="absolute right-4 top-4 cursor-grab rounded-md p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing">
+          <GripVertical className="size-4" />
+        </button>
+      ) : null}
+      {children}
+    </article>
+  );
+}
+
 export function CustomDashboard({
   range,
   campaign,
@@ -51,7 +89,6 @@ export function CustomDashboard({
   const [layout, setLayout] = useState<Array<LayoutItem>>([]);
   const [history, setHistory] = useState<Array<Array<LayoutItem>>>([]);
   const [future, setFuture] = useState<Array<Array<LayoutItem>>>([]);
-  const [dragged, setDragged] = useState<string | null>(null);
   const isAdmin = me?.role === "admin";
   const ownRole: DashboardRole = isAdmin ? "admin" : "bdr";
   const targetRole: DashboardRole = target === "personal" ? ownRole : target;
@@ -146,32 +183,37 @@ export function CustomDashboard({
     setLayout(next);
     setFuture((items) => items.slice(1));
   };
-  const drop = (event: DragEvent<HTMLElement>, targetId: string): void => {
-    event.preventDefault();
-    if (dragged === null || dragged === targetId) {
+  const drop = (sourceId: string, targetId: string): void => {
+    if (sourceId === targetId) {
       return;
     }
-    const source = layout.find((item) => item.id === dragged);
+    const source = layout.find((item) => item.id === sourceId);
     if (source === undefined) {
       return;
     }
-    const without = layout.filter((item) => item.id !== dragged);
+    const without = layout.filter((item) => item.id !== sourceId);
     const index = without.findIndex((item) => item.id === targetId);
     without.splice(index < 0 ? without.length : index, 0, source);
     update(without);
-    setDragged(null);
   };
 
   const missing = availableWidgets(layout, targetRole);
   return (
-    <section>
-      <PageHeader
-        title={isAdmin ? "Operations Dashboard" : "My Dashboard"}
-        subtitle="Customizable, role-aware visibility into work, calling and quality."
-        actions={
+    <section className="space-y-5">
+      <div className="dashboard-hero relative overflow-hidden rounded-2xl p-5 text-white sm:p-7">
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-5">
+          <div className="flex min-w-0 items-start gap-4">
+            <div className="rounded-xl border border-white/20 bg-white/10 p-3"><LayoutDashboard className="size-5" /></div>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{isAdmin ? "Operations dashboard" : "My dashboard"}</h1>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-white/75">{isAdmin ? "Team activity, outcomes and quality in one view." : "Your calling, callbacks and shift in one view."}</p>
+              {snapshot.data === undefined ? null : <p className="mt-4 text-sm font-medium tabular-nums text-white/90">{snapshot.data.calls.total} calls <span className="mx-2 text-white/45">/</span> {snapshot.data.calls.connected} connected <span className="mx-2 text-white/45">/</span> {snapshot.data.calls.meetings} meetings</p>}
+            </div>
+          </div>
           <Button
             disabled={layouts.isPending}
-            variant={editing ? "secondary" : "outline"}
+            variant="secondary"
+            className="border border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
             onClick={() => {
               setEditing(!editing);
             }}
@@ -182,9 +224,9 @@ export function CustomDashboard({
                 ? "Close customization"
                 : "Customize dashboard"}
           </Button>
-        }
-      />
-      <div className="mb-5 rounded-lg border bg-card p-3">{filterBar}</div>
+        </div>
+      </div>
+      <div className="rounded-xl border border-border/80 bg-card p-4 shadow-sm">{filterBar}</div>
       {layouts.isError ? (
         <div className="mb-5 rounded-lg border p-4">
           <p role="alert">Your saved layout could not load.</p>
@@ -194,7 +236,7 @@ export function CustomDashboard({
         </div>
       ) : null}
       {editing ? (
-        <div className="mb-5 space-y-3 rounded-lg border bg-muted/30 p-4">
+        <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             {me?.isSuperAdmin === true ? (
               <Select
@@ -277,7 +319,7 @@ export function CustomDashboard({
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="space-y-4 rounded-xl border bg-card p-5">
+            <div key={index} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-16 w-full" />
@@ -299,6 +341,11 @@ export function CustomDashboard({
           </Button>
         </div>
       ) : snapshot.data === undefined ? null : (
+        <DragDropProvider onDragEnd={({ canceled, operation }) => {
+          if (!canceled && operation.source !== null && operation.target !== null) {
+            drop(String(operation.source.id), String(operation.target.id));
+          }
+        }}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {layout.map((item, index) => {
             const definition = widgetDefinition(item.id);
@@ -306,34 +353,17 @@ export function CustomDashboard({
               return null;
             }
             return (
-              <article
+              <SortableWidget
                 key={item.id}
-                draggable={editing}
-                onDragStart={() => {
-                  setDragged(item.id);
-                }}
-                onDragOver={(event) => {
-                  if (editing) {
-                    event.preventDefault();
-                  }
-                }}
-                onDrop={(event) => {
-                  drop(event, item.id);
-                }}
-                className={cn(
-                  "min-w-0 rounded-lg border bg-card p-4",
-                  sizeClass(item.size),
-                  editing && "cursor-grab border-dashed",
-                )}
+                item={item}
+                index={index}
+                editing={editing}
               >
-                <div className="mb-3 flex items-start justify-between gap-2">
+                <div className={cn("mb-3 flex items-start justify-between gap-2", editing && "pr-8")}>
                   <div>
-                    <h2 className="font-medium">{definition.title}</h2>
-                    <p className="text-xs text-muted-foreground">{definition.description}</p>
+                    <h2 className="font-semibold tracking-tight">{definition.title}</h2>
+                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{definition.description}</p>
                   </div>
-                  {editing ? (
-                    <GripVertical className="size-4 shrink-0 text-muted-foreground" />
-                  ) : null}
                 </div>
                 {editing ? (
                   <div className="mb-3 flex flex-wrap gap-1">
@@ -387,7 +417,7 @@ export function CustomDashboard({
                   </div>
                 ) : null}
                 {item.id === "activity" && activity.isPending ? (
-                  <p className="text-sm text-muted-foreground">Loading activity…</p>
+                  <div role="status" aria-label="Loading activity" className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-3/4" /></div>
                 ) : item.id === "activity" && activity.isError ? (
                   <Button variant="outline" size="sm" onClick={() => void activity.refetch()}>
                     Retry activity
@@ -400,10 +430,11 @@ export function CustomDashboard({
                     userId={me?.profile.id ?? ""}
                   />
                 )}
-              </article>
+              </SortableWidget>
             );
           })}
         </div>
+        </DragDropProvider>
       )}
     </section>
   );

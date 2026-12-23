@@ -53,9 +53,9 @@ function DashboardPage(): React.JSX.Element {
     void navigate({ to: ".", search: (previous) => ({ ...previous, [key]: value }) });
   };
   const filterBar = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
       <Select value={params.range} onValueChange={(value) => { update("range", value); }}>
-        <SelectTrigger className="w-36">
+        <SelectTrigger aria-label="Date range" className="w-full lg:w-40">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -70,21 +70,21 @@ function DashboardPage(): React.JSX.Element {
           <Input
             aria-label="Dashboard from date"
             type="date"
-            className="w-40"
+            className="w-full lg:w-40"
             value={params.from}
             onChange={(event) => { update("from", event.target.value); }}
           />
           <Input
             aria-label="Dashboard through date"
             type="date"
-            className="w-40"
+            className="w-full lg:w-40"
             value={params.to}
             onChange={(event) => { update("to", event.target.value); }}
           />
         </>
       ) : null}
       <Select value={params.campaign} onValueChange={(value) => { update("campaign", value); }}>
-        <SelectTrigger className="w-48">
+        <SelectTrigger aria-label="Campaign" className="w-full lg:w-52">
           <SelectValue placeholder="All campaigns" />
         </SelectTrigger>
         <SelectContent>
@@ -98,7 +98,7 @@ function DashboardPage(): React.JSX.Element {
       </Select>
       {isAdmin ? (
         <Select value={params.agent} onValueChange={(value) => { update("agent", value); }}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger aria-label="BDR" className="w-full lg:w-48">
             <SelectValue placeholder="All BDRs" />
           </SelectTrigger>
           <SelectContent>
@@ -111,7 +111,7 @@ function DashboardPage(): React.JSX.Element {
           </SelectContent>
         </Select>
       ) : null}
-      <span className="ml-auto text-xs text-muted-foreground">
+      <span className="text-xs text-muted-foreground sm:col-span-2 lg:ml-auto">
         {range.from} to {range.to} · India time
       </span>
     </div>
