@@ -132,38 +132,41 @@ function SignInPage(): React.JSX.Element {
 
   return (
     <div className="login-page grid min-h-dvh bg-white lg:h-dvh lg:overflow-hidden lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-      <aside className="login-visual relative hidden min-h-dvh flex-col justify-between overflow-hidden bg-white p-10 text-foreground lg:flex lg:h-dvh lg:min-h-0 xl:p-14">
-        <img
-          src="/login-sales-desk-glow.png"
-          alt=""
-          className="login-visual-image absolute inset-6 size-[calc(100%-3rem)] object-contain object-center"
-        />
-        <div className="login-visual-brand relative z-10 flex w-fit items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
-            <Phone className="size-5" strokeWidth={2.2} />
-          </span>
-          <span className="text-xl font-bold tracking-[-0.04em] text-foreground">
-            PulseDial
-          </span>
-        </div>
-        <div className="login-visual-copy relative z-10 max-w-xl">
-          <h2 className="text-4xl font-semibold leading-[1.12] tracking-[-0.055em] text-foreground xl:text-5xl">
-            From first dial to final follow-up.
-          </h2>
-          <p className="mt-5 max-w-md text-base leading-7 text-muted-foreground">
-            Open your queue, verify the prospect, and log each outcome in one focused workspace.
-          </p>
+      <aside className="hidden min-h-0 min-w-0 items-center justify-center bg-white p-6 lg:flex lg:h-dvh">
+        <div className="login-visual relative flex flex-col justify-between text-foreground">
+          <img
+            src="/login-sales-desk-square.png"
+            alt=""
+            width={1254}
+            height={1254}
+            fetchPriority="high"
+            className="login-visual-image absolute inset-0 size-full object-contain object-center"
+          />
+          <div className="login-visual-brand relative z-10 flex w-fit items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
+              <Phone className="size-5" strokeWidth={2.2} />
+            </span>
+            <span className="text-xl font-bold tracking-[-0.04em] text-foreground">PulseDial</span>
+          </div>
+          <div className="login-visual-copy relative z-10 max-w-xl">
+            <h2 className="text-3xl font-semibold leading-[1.12] tracking-[-0.055em] text-foreground xl:text-4xl">
+              From first dial to final follow-up.
+            </h2>
+            <p className="mt-5 max-w-md text-base leading-7 text-muted-foreground">
+              Open your queue, verify the prospect, and log each outcome in one focused workspace.
+            </p>
+          </div>
         </div>
       </aside>
-      <main className="flex min-h-dvh flex-col overflow-y-auto bg-white px-6 py-8 sm:px-10 lg:max-h-dvh lg:px-12 xl:px-20">
+      <main className="flex min-h-dvh min-w-0 flex-col bg-white px-6 py-8 sm:px-10 lg:h-dvh lg:min-h-0 lg:overflow-y-auto lg:px-12 xl:px-20">
         <div className="flex items-center gap-2.5 lg:hidden">
           <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Phone className="size-4" />
           </span>
           <span className="text-lg font-bold tracking-[-0.04em]">PulseDial</span>
         </div>
-        <div className="flex flex-1 items-center justify-center py-12">
-          <div className="w-full max-w-[420px]">
+        <div className="flex flex-1 flex-col py-8 sm:py-10">
+          <div className="m-auto w-full max-w-[420px] shrink-0">
             <div className="mb-9">
               <h1 className="text-3xl font-semibold tracking-[-0.055em] text-foreground sm:text-4xl">
                 Welcome back

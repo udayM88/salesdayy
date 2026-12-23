@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12 — 2026-12-23
+
+- Removed login wallpaper hover zoom and matched the image and frame to a responsive square.
+- Preserved the original warm desk scene in a square asset without cropping the objects.
+- Kept the visual within the desktop viewport and allowed the login form to scroll independently without clipping its top.
+
 ## 0.1.11 — 2026-12-23
 
 - Refined the login visual panel with inset spacing, visible border, rounded corners, and soft depth.
