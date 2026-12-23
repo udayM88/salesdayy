@@ -1289,10 +1289,17 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     <SoftphoneContext.Provider value={api}>
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1">{children}</div>
-        {open && !inline ? (
+        {inline ? null : (
           <aside
             aria-label="Softphone"
-            className="fixed right-0 top-14 z-30 h-[calc(100dvh-3.5rem)] w-[380px] max-w-full overflow-y-auto border-l bg-card"
+            aria-hidden={!open}
+            inert={!open}
+            className={cn(
+              "softphone-panel fixed right-0 top-14 z-30 h-[calc(100dvh-3.5rem)] w-[380px] max-w-full overflow-y-auto border-l bg-card shadow-2xl",
+              open
+                ? "pointer-events-auto translate-x-0 opacity-100"
+                : "pointer-events-none translate-x-full opacity-0",
+            )}
           >
             <div className="flex items-center justify-between border-b p-4">
               <span className="font-semibold">Softphone</span>
@@ -1310,7 +1317,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             </div>
             {workspace}
           </aside>
-        ) : null}
+        )}
       </div>
       {lineOpen ? (
         <SipConnectionDialog

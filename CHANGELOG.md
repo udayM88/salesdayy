@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10 — 2026-12-23
+
+- Added smooth transitions for route changes, tabs, dialogs, popovers, and the softphone panel.
+- Added animated softphone close behavior with pointer and accessibility state preserved while hidden.
+
 ## 0.1.9 — 2026-12-23
 
 - Added library-based KPI cards, avatars, progress indicators, and activity icons to the dashboard.
