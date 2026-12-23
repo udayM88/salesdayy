@@ -136,7 +136,7 @@ function SignInPage(): React.JSX.Element {
         <img
           src="/login-sales-desk.webp"
           alt=""
-          className="absolute inset-0 size-full object-cover object-[68%_center]"
+          className="login-visual-image absolute inset-6 size-[calc(100%-3rem)] object-cover object-[68%_center]"
         />
         <div className="relative z-10 flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11 — 2026-12-23
+
+- Refined the login visual panel with inset spacing, visible border, rounded corners, and soft depth.
+- Added a restrained image hover transition while respecting reduced-motion preferences.
+
 ## 0.1.10 — 2026-12-23
 
 - Added smooth transitions for route changes, tabs, dialogs, popovers, and the softphone panel.
