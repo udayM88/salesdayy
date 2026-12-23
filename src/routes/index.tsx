@@ -134,9 +134,9 @@ function SignInPage(): React.JSX.Element {
     <div className="login-page grid min-h-dvh bg-white lg:h-dvh lg:overflow-hidden lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
       <aside className="login-visual relative hidden min-h-dvh flex-col justify-between overflow-hidden bg-white p-10 text-foreground lg:flex lg:h-dvh lg:min-h-0 xl:p-14">
         <img
-          src="/login-sales-desk-light.png"
+          src="/login-sales-desk-glow.png"
           alt=""
-          className="login-visual-image absolute inset-6 size-[calc(100%-3rem)] object-cover object-[68%_center]"
+          className="login-visual-image absolute inset-6 size-[calc(100%-3rem)] object-contain object-center"
         />
         <div className="login-visual-brand relative z-10 flex w-fit items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
