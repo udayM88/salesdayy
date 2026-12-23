@@ -14,6 +14,7 @@ import {
   ListChecks,
   LogIn,
   LogOut,
+  Menu,
   Megaphone,
   Phone,
   PhoneCall,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +33,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Me } from "@/hooks/use-auth";
 import { useAttendance, useNow } from "@/hooks/use-attendance";
 import { formatHours, shiftWorkSeconds } from "@/lib/crm";
@@ -81,23 +85,46 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }): JSX
   const nav = me.role === "admin" ? ADMIN_NAV : BDR_NAV;
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
-        <div className="flex h-14 items-center gap-2 px-4">
-          <span className="grid size-7 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-            <Phone className="size-4" />
-          </span>
-          <span className="font-semibold tracking-tight text-sidebar-accent-foreground">
-            PulseDial
-          </span>
-        </div>
-        <nav className="flex-1 space-y-0.5 px-2 py-2">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 bg-sidebar text-sidebar-foreground md:flex">
+        <SidebarContent me={me} nav={nav} />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header me={me} nav={nav} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SidebarContent({
+  me,
+  nav,
+  onNavigate,
+}: {
+  me: Me;
+  nav: Array<NavItem>;
+  onNavigate?: () => void;
+}): JSX.Element {
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-5">
+        <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+          <Phone className="size-4" />
+        </span>
+        <span className="font-semibold tracking-tight text-sidebar-accent-foreground">
+          PulseDial
+        </span>
+      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <nav aria-label="Main navigation" className="space-y-1 px-3 py-4">
           {nav.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              onClick={onNavigate}
+              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
               activeProps={{
-                className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
+                className: "bg-sidebar-accent text-sidebar-accent-foreground font-semibold",
               }}
             >
               {item.icon}
@@ -105,28 +132,27 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }): JSX
             </Link>
           ))}
         </nav>
-        <div className="border-t border-sidebar-border px-4 py-3 text-xs">
-          <p className="font-medium text-sidebar-accent-foreground">{me.profile.full_name}</p>
-          <p className="opacity-70">
-            {me.isSuperAdmin === true
-              ? "Super Admin"
-              : me.role === "admin"
-                ? "Admin · Operations Director"
-                : "BDR · Sales Executive"}
-          </p>
-        </div>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header me={me} />
-        {children}
+      </ScrollArea>
+      <div className="shrink-0 border-t border-sidebar-border px-5 py-4 text-xs">
+        <p className="truncate font-semibold text-sidebar-accent-foreground">
+          {me.profile.full_name}
+        </p>
+        <p className="mt-1 opacity-70">
+          {me.isSuperAdmin === true
+            ? "Super Admin"
+            : me.role === "admin"
+              ? "Admin · Operations Director"
+              : "BDR · Sales Executive"}
+        </p>
       </div>
     </div>
   );
 }
 
-function Header({ me }: { me: Me }): JSX.Element {
+function Header({ me, nav }: { me: Me; nav: Array<NavItem> }): JSX.Element {
   const softphone = useSoftphone();
   const [preview, setPreview] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   useEffect(() => {
     setPreview(isPreviewHost(window.location.hostname));
   }, []);
@@ -165,6 +191,26 @@ function Header({ me }: { me: Me }): JSX.Element {
 
   return (
     <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-3 border-b bg-card/95 px-4 py-2 backdrop-blur xl:h-14 xl:flex-nowrap xl:py-0">
+      <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
+            <Menu className="size-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          side="left"
+          className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground sm:max-w-72"
+        >
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SidebarContent
+            me={me}
+            nav={nav}
+            onNavigate={() => {
+              setNavigationOpen(false);
+            }}
+          />
+        </SheetContent>
+      </Sheet>
       {me.role === "bdr" ? (
         <AttendanceControls userId={me.profile.id} />
       ) : (
@@ -185,14 +231,20 @@ function Header({ me }: { me: Me }): JSX.Element {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-2">
-              <span className="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-                {me.profile.full_name
-                  .split(" ")
-                  .map((p) => p.charAt(0))
-                  .join("")
-                  .slice(0, 2)}
-              </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Account menu for ${me.profile.full_name}`}
+            >
+              <Avatar className="size-8">
+                <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
+                  {me.profile.full_name
+                    .split(" ")
+                    .map((p) => p.charAt(0))
+                    .join("")
+                    .slice(0, 2)}
+                </AvatarFallback>
+              </Avatar>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">

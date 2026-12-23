@@ -10,6 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const fields = [
   { key: "first_name", label: "First name" },
@@ -89,24 +96,20 @@ export function ResearchIntake(): React.JSX.Element {
             }}
           >
             <Label htmlFor="research-campaign">Campaign</Label>
-            <select
-              id="research-campaign"
-              name="campaign_id"
-              className="h-10 w-full rounded-md border bg-background px-3"
-              required
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Select a campaign
-              </option>
-              {(campaigns.data ?? [])
-                .filter((c) => c.status === "active")
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
+            <Select name="campaign_id" required disabled={busy}>
+              <SelectTrigger id="research-campaign" className="h-10 w-full">
+                <SelectValue placeholder="Select a campaign" />
+              </SelectTrigger>
+              <SelectContent>
+                {(campaigns.data ?? [])
+                  .filter((c) => c.status === "active")
+                  .map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
             <div className="grid gap-3 sm:grid-cols-2">
               {fields.map((field) => (
                 <div key={field.key} className="space-y-1">

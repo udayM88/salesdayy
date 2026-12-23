@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-23
+
+- Added responsive Radix Sheet navigation, avatar, and scrollable sidebar.
+- Replaced campaign, schedule, quality view, and disposition controls with Radix components.
+- Applied consistent typography and spacing across the CRM and added dashboard loading skeletons.
+
 ## 0.1.1 — 2026-12-23
 
 - Added Radix UI password visibility and preview login controls to the sign-in page.

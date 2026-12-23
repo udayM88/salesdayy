@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CallReview } from "@/components/crm/call-review";
 import { auditSchema, auditScore } from "@/lib/call-review";
 import { saveDownload } from "@/lib/call-review-export";
@@ -24,7 +25,6 @@ import { DISPOSITIONS, DISPOSITION_LABEL, formatDuration } from '@/lib/crm';
 import type { Disposition } from '@/lib/crm';
 import { allQualityReviews, qualityViewMatches } from "@/lib/quality-data";
 import { dateRange, indiaDateTime } from "@/lib/operations";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/quality")({
   validateSearch: z.object({
@@ -162,24 +162,28 @@ function QualityPage(): React.JSX.Element {
         }
       />
       <div className="grid gap-5 lg:grid-cols-[190px_minmax(0,1fr)]">
-        <aside className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+        <ToggleGroup
+          type="single"
+          value={params.view}
+          onValueChange={(value) => {
+            if (value !== "") {
+              update("view", value);
+            }
+          }}
+          aria-label="Quality view"
+          className="flex justify-start gap-1 overflow-x-auto lg:flex-col lg:items-stretch lg:overflow-visible"
+        >
           {VIEWS.map((view) => (
-            <button
+            <ToggleGroupItem
               key={view.id}
-              type="button"
-              onClick={() =>{  update("view", view.id); }}
-              className={cn(
-                "flex min-w-max items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm",
-                params.view === view.id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card hover:bg-muted",
-              )}
+              value={view.id}
+              className="flex h-10 min-w-max justify-between gap-3 rounded-lg px-3 text-sm data-[state=on]:bg-primary data-[state=on]:text-primary-foreground lg:w-full"
             >
               <span>{view.label}</span>
               <span className="text-xs tabular-nums">{countFor(view.id)}</span>
-            </button>
+            </ToggleGroupItem>
           ))}
-        </aside>
+        </ToggleGroup>
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap gap-2">
             <Input

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import type { DragEvent, JSX, ReactNode } from 'react';
+import { useEffect, useState } from "react";
+import type { DragEvent, JSX, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, GripVertical, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/crm/page-bits";
 import { DashboardWidget } from "@/components/crm/dashboard-widget";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -15,8 +16,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useMe } from "@/hooks/use-auth";
-import { availableWidgets, dashboardLayoutSchema, defaultLayout, moveLayoutItem, nextLayoutSize, normalizeLayout, sizeClass, widgetDefinition } from '@/lib/dashboard';
-import type { DashboardRole, LayoutItem } from '@/lib/dashboard';
+import {
+  availableWidgets,
+  dashboardLayoutSchema,
+  defaultLayout,
+  moveLayoutItem,
+  nextLayoutSize,
+  normalizeLayout,
+  sizeClass,
+  widgetDefinition,
+} from "@/lib/dashboard";
+import type { DashboardRole, LayoutItem } from "@/lib/dashboard";
 import { useDashboardActivity, useDashboardSnapshot } from "@/lib/dashboard-data";
 import type { DateRange } from "@/lib/operations";
 import { cn } from "@/lib/utils";
@@ -55,7 +65,9 @@ export function CustomDashboard({
       if (error !== null) {
         throw error;
       }
-      return data.map((item) => Object.assign(item, { layout: dashboardLayoutSchema.parse(item.layout) }));
+      return data.map((item) =>
+        Object.assign(item, { layout: dashboardLayoutSchema.parse(item.layout) }),
+      );
     },
   });
 
@@ -157,13 +169,30 @@ export function CustomDashboard({
         title={isAdmin ? "Operations Dashboard" : "My Dashboard"}
         subtitle="Customizable, role-aware visibility into work, calling and quality."
         actions={
-          <Button disabled={layouts.isPending} variant={editing ? "secondary" : "outline"} onClick={() =>{  setEditing(!editing); }}>
-            {layouts.isPending ? "Loading layout…" : editing ? "Close customization" : "Customize dashboard"}
+          <Button
+            disabled={layouts.isPending}
+            variant={editing ? "secondary" : "outline"}
+            onClick={() => {
+              setEditing(!editing);
+            }}
+          >
+            {layouts.isPending
+              ? "Loading layout…"
+              : editing
+                ? "Close customization"
+                : "Customize dashboard"}
           </Button>
         }
       />
       <div className="mb-5 rounded-lg border bg-card p-3">{filterBar}</div>
-      {layouts.isError ? <div className="mb-5 rounded-lg border p-4"><p role="alert">Your saved layout could not load.</p><Button className="mt-2" variant="outline" onClick={() => void layouts.refetch()}>Retry layout</Button></div> : null}
+      {layouts.isError ? (
+        <div className="mb-5 rounded-lg border p-4">
+          <p role="alert">Your saved layout could not load.</p>
+          <Button className="mt-2" variant="outline" onClick={() => void layouts.refetch()}>
+            Retry layout
+          </Button>
+        </div>
+      ) : null}
       {editing ? (
         <div className="mb-5 space-y-3 rounded-lg border bg-muted/30 p-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -195,10 +224,22 @@ export function CustomDashboard({
               <Redo2 className="size-4" />
               Redo
             </Button>
-            <Button size="sm" variant="ghost" onClick={() =>{  update(defaultLayout(targetRole)); }}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                update(defaultLayout(targetRole));
+              }}
+            >
               Reset to role default
             </Button>
-            <Button size="sm" disabled={save.isPending || layouts.data === undefined} onClick={() =>{  save.mutate(); }}>
+            <Button
+              size="sm"
+              disabled={save.isPending || layouts.data === undefined}
+              onClick={() => {
+                save.mutate();
+              }}
+            >
               <Save className="size-4" />
               {save.isPending ? "Saving…" : "Save layout"}
             </Button>
@@ -214,7 +255,9 @@ export function CustomDashboard({
                   key={widget.id}
                   size="sm"
                   variant="outline"
-                  onClick={() =>{  update([...layout, { id: widget.id, size: "small" }]); }}
+                  onClick={() => {
+                    update([...layout, { id: widget.id, size: "small" }]);
+                  }}
                 >
                   <Plus className="size-3.5" />
                   {widget.title}
@@ -227,8 +270,20 @@ export function CustomDashboard({
           </p>
         </div>
       ) : null}
-      {snapshot.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading dashboard metrics…</p>
+      {snapshot.isPending || layouts.isPending ? (
+        <div
+          role="status"
+          aria-label="Loading dashboard metrics"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="space-y-4 rounded-xl border bg-card p-5">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          ))}
+        </div>
       ) : snapshot.isError ? (
         <div className="rounded-lg border p-6">
           <p role="alert">Dashboard metrics could not load.</p>
@@ -254,13 +309,17 @@ export function CustomDashboard({
               <article
                 key={item.id}
                 draggable={editing}
-                onDragStart={() =>{  setDragged(item.id); }}
+                onDragStart={() => {
+                  setDragged(item.id);
+                }}
                 onDragOver={(event) => {
                   if (editing) {
                     event.preventDefault();
                   }
                 }}
-                onDrop={(event) =>{  drop(event, item.id); }}
+                onDrop={(event) => {
+                  drop(event, item.id);
+                }}
                 className={cn(
                   "min-w-0 rounded-lg border bg-card p-4",
                   sizeClass(item.size),
@@ -283,7 +342,9 @@ export function CustomDashboard({
                       size="sm"
                       variant="ghost"
                       disabled={index === 0}
-                      onClick={() =>{  update(moveLayoutItem(layout, item.id, -1)); }}
+                      onClick={() => {
+                        update(moveLayoutItem(layout, item.id, -1));
+                      }}
                     >
                       <ArrowUp className="size-3.5" />
                     </Button>
@@ -292,22 +353,24 @@ export function CustomDashboard({
                       size="sm"
                       variant="ghost"
                       disabled={index === layout.length - 1}
-                      onClick={() =>{  update(moveLayoutItem(layout, item.id, 1)); }}
+                      onClick={() => {
+                        update(moveLayoutItem(layout, item.id, 1));
+                      }}
                     >
                       <ArrowDown className="size-3.5" />
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() =>{ 
+                      onClick={() => {
                         update(
                           layout.map((entry) =>
                             entry.id === item.id
                               ? { ...entry, size: nextLayoutSize(entry.size) }
                               : entry,
                           ),
-                        ); }
-                      }
+                        );
+                      }}
                     >
                       Size: {item.size}
                     </Button>
@@ -315,7 +378,9 @@ export function CustomDashboard({
                       aria-label={`Remove ${definition.title}`}
                       size="sm"
                       variant="ghost"
-                      onClick={() =>{  update(layout.filter((entry) => entry.id !== item.id)); }}
+                      onClick={() => {
+                        update(layout.filter((entry) => entry.id !== item.id));
+                      }}
                     >
                       <Trash2 className="size-3.5" />
                     </Button>

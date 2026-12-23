@@ -94,7 +94,7 @@ function SignInPage(): React.JSX.Element {
   };
 
   return (
-    <div className="login-page grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
       <aside className="login-visual relative hidden min-h-screen flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
         <img
           src="/login-sales-desk.webp"

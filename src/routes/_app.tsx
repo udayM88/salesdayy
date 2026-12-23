@@ -29,7 +29,10 @@ function AppLayout() {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
         <div className="space-y-3 text-center">
-          <p>This workspace requires an active, verified @thesalesbridge.com account. Suspended and former users cannot access company data.</p>
+          <p>
+            This workspace requires an active, verified @thesalesbridge.com account. Suspended and
+            former users cannot access company data.
+          </p>
           <Button onClick={() => void supabase.auth.signOut()}>Sign out</Button>
         </div>
       </div>
@@ -40,7 +43,7 @@ function AppLayout() {
       <SoftphoneProvider>
         {me.role === "bdr" ? <ScheduledCalls userId={me.profile.id} /> : null}
         <AppShell me={me}>
-          <main className="p-6">
+          <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
             <Outlet />
           </main>
         </AppShell>

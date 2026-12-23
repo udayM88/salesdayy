@@ -14,11 +14,13 @@ export function PageHeader({
   actions?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          {title}
+        </h1>
         {subtitle === undefined ? null : (
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{subtitle}</p>
         )}
       </div>
       {actions}
@@ -48,10 +50,10 @@ export function Stat({
   hint?: string;
 }): JSX.Element {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint === undefined ? null : <p className="text-xs text-muted-foreground">{hint}</p>}
+    <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <p className="text-sm font-medium text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+      {hint === undefined ? null : <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

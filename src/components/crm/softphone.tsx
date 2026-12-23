@@ -30,6 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useMe } from "@/hooks/use-auth";
@@ -1165,28 +1166,36 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                 <legend className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Disposition
                 </legend>
-                {DISPOSITIONS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={disposition === d}
-                    onClick={() => {
-                      setDisposition(d);
+                <RadioGroup
+                  value={disposition ?? ""}
+                  onValueChange={(value) => {
+                    const selected = DISPOSITIONS.find((option) => option === value);
+                    if (selected !== undefined) {
+                      setDisposition(selected);
                       setWrapError(null);
-                    }}
-                    className={cn(
-                      "w-full rounded-md border px-3 py-2 text-left text-sm transition-colors",
-                      disposition === d
-                        ? "border-primary bg-accent font-medium text-accent-foreground"
-                        : "hover:bg-muted",
-                      d === "dnc" && disposition === d
-                        ? "border-destructive bg-destructive/10 text-destructive"
-                        : "",
-                    )}
-                  >
-                    {DISPOSITION_LABEL[d]}
-                  </button>
-                ))}
+                    }
+                  }}
+                  aria-label="Disposition"
+                  className="gap-1.5"
+                >
+                  {DISPOSITIONS.map((d) => (
+                    <Label
+                      key={d}
+                      htmlFor={`disposition-${d}`}
+                      className={cn(
+                        "flex min-h-10 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted",
+                        disposition === d &&
+                          "border-primary bg-accent font-medium text-accent-foreground",
+                        d === "dnc" &&
+                          disposition === d &&
+                          "border-destructive bg-destructive/10 text-destructive",
+                      )}
+                    >
+                      <RadioGroupItem id={`disposition-${d}`} value={d} />
+                      {DISPOSITION_LABEL[d]}
+                    </Label>
+                  ))}
+                </RadioGroup>
               </fieldset>
               {disposition === "callback_requested" ? (
                 <div className="space-y-1">

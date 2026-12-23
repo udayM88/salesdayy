@@ -9,6 +9,13 @@ import { campaignContacts } from "@/lib/manual-dial";
 import { fullName } from "@/lib/crm";
 import { useCampaigns, useLeads } from "@/hooks/use-crm-data";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CampaignDialResources } from "@/components/crm/campaign-dial-resources";
 
 export const Route = createFileRoute("/_app/dialer")({
@@ -49,27 +56,27 @@ function DialerPage(): JSX.Element {
       />
       <div className="mb-5 space-y-2 rounded-lg border bg-card p-4">
         <Label htmlFor="active-dial-campaign">Active campaign</Label>
-        <select
-          id="active-dial-campaign"
-          className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+        <Select
           value={phone.campaignId ?? ""}
           disabled={phone.locked || campaigns.isPending}
-          onChange={(event) => {
-            phone.selectCampaign(event.target.value);
-          }}
+          onValueChange={phone.selectCampaign}
         >
-          <option value="" disabled>
-            Select a campaign to start
-          </option>
-          {(campaigns.data ?? [])
-            .filter((campaign) => campaign.status === "active" || campaign.id === phone.campaignId)
-            .map((campaign) => (
-              <option key={campaign.id} value={campaign.id}>
-                {campaign.name}
-                {campaign.status === "active" ? "" : " (paused)"}
-              </option>
-            ))}
-        </select>
+          <SelectTrigger id="active-dial-campaign" className="h-10 w-full sm:max-w-md">
+            <SelectValue placeholder="Select a campaign to start" />
+          </SelectTrigger>
+          <SelectContent>
+            {(campaigns.data ?? [])
+              .filter(
+                (campaign) => campaign.status === "active" || campaign.id === phone.campaignId,
+              )
+              .map((campaign) => (
+                <SelectItem key={campaign.id} value={campaign.id}>
+                  {campaign.name}
+                  {campaign.status === "active" ? "" : " (paused)"}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
         <p className="text-xs text-muted-foreground">
           All dialing, contact details and resources stay in this campaign.
         </p>

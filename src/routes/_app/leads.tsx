@@ -83,11 +83,21 @@ function LeadsPage(): React.JSX.Element {
   ): void => {
     void navigate({ to: ".", search: (previous) => ({ ...previous, [key]: value, page: 1 }) });
   };
-  const setSearch = (value: string): void => { updateFilter("q", value); };
-  const setCampaign = (value: string): void => { updateFilter("campaign", value); };
-  const setStatus = (value: string): void => { updateFilter("status", value); };
-  const setScheduleFilter = (value: string): void => { updateFilter("schedule", value); };
-  const setOwner = (value: string): void => { updateFilter("owner", value); };
+  const setSearch = (value: string): void => {
+    updateFilter("q", value);
+  };
+  const setCampaign = (value: string): void => {
+    updateFilter("campaign", value);
+  };
+  const setStatus = (value: string): void => {
+    updateFilter("status", value);
+  };
+  const setScheduleFilter = (value: string): void => {
+    updateFilter("schedule", value);
+  };
+  const setOwner = (value: string): void => {
+    updateFilter("owner", value);
+  };
 
   const nameOf = (id: string | null): string =>
     id === null ? "Unassigned" : (bdrs.data?.find((b) => b.id === id)?.full_name ?? "—");
@@ -275,18 +285,16 @@ function LeadsPage(): React.JSX.Element {
           </SelectContent>
         </Select>
         {isAdmin ? null : (
-          <select
-            aria-label="Scheduled call filter"
-            className="h-10 rounded-md border bg-background px-3 text-sm"
-            value={scheduleFilter}
-            onChange={(event) => {
-              setScheduleFilter(event.target.value);
-            }}
-          >
-            <option value="all">All contacts</option>
-            <option value="scheduled">Scheduled calls</option>
-            <option value="missed">Missed calls</option>
-          </select>
+          <Select value={scheduleFilter} onValueChange={setScheduleFilter}>
+            <SelectTrigger aria-label="Scheduled call filter" className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All contacts</SelectItem>
+              <SelectItem value="scheduled">Scheduled calls</SelectItem>
+              <SelectItem value="missed">Missed calls</SelectItem>
+            </SelectContent>
+          </Select>
         )}
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-40">
