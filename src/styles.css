@@ -50,6 +50,15 @@
   backdrop-filter: blur(12px);
 }
 
+.login-visual-brand {
+  border: 1px solid oklch(1 0 0 / 72%);
+  border-radius: 1rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  background: oklch(1 0 0 / 76%);
+  box-shadow: 0 12px 28px oklch(0.24 0.03 250 / 10%);
+  backdrop-filter: blur(12px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .login-visual:hover .login-visual-image {
     transform: scale(1.012);
