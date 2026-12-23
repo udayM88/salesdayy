@@ -14,9 +14,9 @@ export function PageHeader({
   actions?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+    <div className="page-header mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 border-l-2 border-primary/70 pl-4">
+        <h1 className="text-[1.75rem] font-bold tracking-[-0.03em] text-foreground sm:text-3xl">
           {title}
         </h1>
         {subtitle === undefined ? null : (
@@ -30,7 +30,7 @@ export function PageHeader({
 
 export function Empty({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+    <div className="rounded-xl border border-dashed bg-card/70 p-10 text-center text-sm text-muted-foreground shadow-sm">
       {children}
     </div>
   );
@@ -50,7 +50,7 @@ export function Stat({
   hint?: string;
 }): JSX.Element {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
+    <div className="rounded-xl border border-border/80 border-l-4 border-l-primary bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
       {hint === undefined ? null : <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}

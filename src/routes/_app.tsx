@@ -43,7 +43,7 @@ function AppLayout() {
       <SoftphoneProvider>
         {me.role === "bdr" ? <ScheduledCalls userId={me.profile.id} /> : null}
         <AppShell me={me}>
-          <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+          <main className="crm-main mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
             <Outlet />
           </main>
         </AppShell>

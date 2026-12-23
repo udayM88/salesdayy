@@ -36,14 +36,8 @@ function Metric({
   hint?: string;
   tone?: "teal" | "blue" | "violet" | "amber";
 }): JSX.Element {
-  const tones = {
-    teal: "border-teal-200 bg-teal-50 text-teal-950",
-    blue: "border-blue-200 bg-blue-50 text-blue-950",
-    violet: "border-violet-200 bg-violet-50 text-violet-950",
-    amber: "border-amber-200 bg-amber-50 text-amber-950",
-  };
   return (
-    <div className={`rounded-xl border p-4 ${tones[tone]}`}>
+    <div className="dashboard-metric rounded-xl border p-4" data-tone={tone}>
       <p className="text-xs font-semibold opacity-75">{label}</p>
       <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{value}</p>
       {hint === undefined ? null : <p className="mt-1 text-xs opacity-75">{hint}</p>}

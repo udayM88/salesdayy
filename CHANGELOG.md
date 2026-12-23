@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7 — 2026-12-23
+
+- Refined the shared visual system with a quieter workspace canvas, stronger page hierarchy, and consistent surface depth.
+- Improved button, input, card, focus, selection, and reduced-motion behavior across the CRM.
+- Added semantic dashboard metric tones so color communicates state instead of decoration.
+
 ## 0.1.6 — 2026-12-23
 
 - Added a persistent collapsible desktop sidebar with icon tooltips and clearer active navigation.
