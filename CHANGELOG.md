@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.13 — 2026-12-23
+
+- Removed glass boxes, shadows, and the white wash from the login image.
+- Placed the logo and slogan directly over the photo with readable white text.
+
 ## 0.1.12 — 2026-12-23
 
 - Removed login wallpaper hover zoom and matched the image and frame to a responsive square.

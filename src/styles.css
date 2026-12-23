@@ -22,38 +22,6 @@
   padding: clamp(1.25rem, 2.5vw, 2.5rem);
 }
 
-.login-visual::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    oklch(1 0 0 / 12%) 0%,
-    oklch(1 0 0 / 0%) 38%,
-    oklch(1 0 0 / 10%) 100%
-  );
-}
-
-.login-visual-copy {
-  border: 1px solid oklch(1 0 0 / 72%);
-  border-radius: 1.25rem;
-  padding: 1.5rem;
-  background: oklch(1 0 0 / 76%);
-  box-shadow: 0 16px 36px oklch(0.24 0.03 250 / 12%);
-  backdrop-filter: blur(12px);
-}
-
-.login-visual-brand {
-  border: 1px solid oklch(1 0 0 / 72%);
-  border-radius: 1rem;
-  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
-  background: oklch(1 0 0 / 76%);
-  box-shadow: 0 12px 28px oklch(0.24 0.03 250 / 10%);
-  backdrop-filter: blur(12px);
-}
-
 /*
  * Design system definition.
  *

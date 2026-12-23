@@ -142,17 +142,17 @@ function SignInPage(): React.JSX.Element {
             fetchPriority="high"
             className="login-visual-image absolute inset-0 size-full object-contain object-center"
           />
-          <div className="login-visual-brand relative z-10 flex w-fit items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg">
+          <div className="relative z-10 flex w-fit items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Phone className="size-5" strokeWidth={2.2} />
             </span>
-            <span className="text-xl font-bold tracking-[-0.04em] text-foreground">PulseDial</span>
+            <span className="text-xl font-bold tracking-[-0.04em] text-white">PulseDial</span>
           </div>
-          <div className="login-visual-copy relative z-10 max-w-xl">
-            <h2 className="text-3xl font-semibold leading-[1.12] tracking-[-0.055em] text-foreground xl:text-4xl">
+          <div className="relative z-10 max-w-md">
+            <h2 className="text-3xl font-semibold leading-[1.12] tracking-[-0.055em] text-white xl:text-4xl">
               From first dial to final follow-up.
             </h2>
-            <p className="mt-5 max-w-md text-base leading-7 text-muted-foreground">
+            <p className="mt-4 max-w-sm text-sm leading-6 text-white/80">
               Open your queue, verify the prospect, and log each outcome in one focused workspace.
             </p>
           </div>
