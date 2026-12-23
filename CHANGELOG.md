@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 — 2026-12-23
+
+- Showed preview demo email and password for each role on the sign-in page.
+- Added separate copy buttons for email and password while keeping one-click demo sign-in.
+- Allowed preview demo credentials to be entered in the sign-in form after preparing the demo workspace.
+
 ## 0.1.2 — 2026-12-23
 
 - Added responsive Radix Sheet navigation, avatar, and scrollable sidebar.

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Eye, EyeOff, Headphones, Phone, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { ChevronDown, Copy, Eye, EyeOff, Headphones, Phone, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -15,6 +16,17 @@ import type { DemoRole } from "@/lib/demo-accounts";
 import { ensureDemoWorkspace } from "@/lib/demo.functions";
 import { isCompanyEmail } from "@/lib/team";
 import { isPreviewHost } from "@/lib/preview-host";
+
+const DEMO_ROLES: Array<DemoRole> = ["admin", "bdr"];
+
+async function copyCredential(value: string, label: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast.success(`${label} copied.`);
+  } catch {
+    toast.error("Copy failed. Select the text and copy it manually.");
+  }
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,12 +62,24 @@ function SignInPage(): React.JSX.Element {
   }
 
   const signIn = async (e: string, p: string, key: string): Promise<void> => {
-    if (key === "form" && !isCompanyEmail(e)) {
+    const demoRole = preview
+      ? DEMO_ROLES.find((role) => DEMO_ACCOUNTS[role].email === e.trim().toLowerCase())
+      : undefined;
+    if (key === "form" && !isCompanyEmail(e) && demoRole === undefined) {
       setError("Use a @thesalesbridge.com work email.");
       return;
     }
     setBusy(key);
     setError(null);
+    if (key === "form" && demoRole !== undefined) {
+      try {
+        await seed();
+      } catch {
+        setBusy(null);
+        setError("Couldn't prepare the demo workspace. Try again.");
+        return;
+      }
+    }
     qc.clear();
     const { data: signedIn, error: err } = await supabase.auth.signInWithPassword({
       email: e.trim().toLowerCase(),
@@ -216,31 +240,75 @@ function SignInPage(): React.JSX.Element {
                     />
                   </Button>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="space-y-2 pt-3">
-                  <Button
-                    variant="outline"
-                    className="h-11 w-full justify-start rounded-xl bg-card px-4"
-                    disabled={busy !== null}
-                    onClick={() => {
-                      void demo("admin");
-                    }}
-                  >
-                    <ShieldCheck className="size-4" />
-                    {busy === "admin"
-                      ? "Preparing workspace…"
-                      : `Admin — ${DEMO_ACCOUNTS.admin.name}`}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-11 w-full justify-start rounded-xl bg-card px-4"
-                    disabled={busy !== null}
-                    onClick={() => {
-                      void demo("bdr");
-                    }}
-                  >
-                    <Headphones className="size-4" />
-                    {busy === "bdr" ? "Preparing workspace…" : `BDR — ${DEMO_ACCOUNTS.bdr.name}`}
-                  </Button>
+                <CollapsibleContent className="space-y-3 pt-3">
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Copy these into the form above, or use one-click sign in.
+                  </p>
+                  {DEMO_ROLES.map((role) => {
+                    const account = DEMO_ACCOUNTS[role];
+                    const roleName = role === "admin" ? "Admin" : "BDR";
+                    return (
+                      <div key={role} className="rounded-xl border bg-card p-4">
+                        <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                          {role === "admin" ? (
+                            <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
+                          ) : (
+                            <Headphones className="size-4 text-primary" aria-hidden="true" />
+                          )}
+                          {roleName} — {account.name}
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex min-w-0 items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs text-muted-foreground">Email</p>
+                              <code className="block break-all text-xs">{account.email}</code>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Copy ${roleName} email`}
+                              className="shrink-0"
+                              onClick={() => {
+                                void copyCredential(account.email, `${roleName} email`);
+                              }}
+                            >
+                              <Copy className="size-4" aria-hidden="true" /> Copy
+                            </Button>
+                          </div>
+                          <div className="flex min-w-0 items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs text-muted-foreground">Password</p>
+                              <code className="block break-all text-xs">{account.password}</code>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Copy ${roleName} password`}
+                              className="shrink-0"
+                              onClick={() => {
+                                void copyCredential(account.password, `${roleName} password`);
+                              }}
+                            >
+                              <Copy className="size-4" aria-hidden="true" /> Copy
+                            </Button>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="mt-3 h-10 w-full rounded-lg"
+                          disabled={busy !== null}
+                          onClick={() => {
+                            void demo(role);
+                          }}
+                        >
+                          {busy === role ? "Preparing workspace…" : `Sign in as ${roleName}`}
+                        </Button>
+                      </div>
+                    );
+                  })}
                 </CollapsibleContent>
               </Collapsible>
             ) : null}
