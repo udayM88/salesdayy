@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
@@ -7,13 +8,20 @@ import { AGENT_TONE } from "@/components/crm/page-bits";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNow } from "@/hooks/use-attendance";
 import { useBdrs } from "@/hooks/use-crm-data";
 import { useAttendanceReport } from "@/lib/attendance-data";
-import { activityLabel } from '@/lib/dashboard-data';
-import type { ActivityItem, DashboardSnapshot } from '@/lib/dashboard-data';
-import { AGENT_STATUS_LABEL, DISPOSITION_LABEL, formatDuration, formatHours } from '@/lib/crm';
+import { activityLabel } from "@/lib/dashboard-data";
+import type { ActivityItem, DashboardSnapshot } from "@/lib/dashboard-data";
+import { AGENT_STATUS_LABEL, DISPOSITION_LABEL, formatDuration, formatHours } from "@/lib/crm";
 import { attendanceRange } from "@/lib/attendance";
 import { indiaDate, indiaTime } from "@/lib/operations";
 
@@ -44,7 +52,13 @@ function Metric({
 }
 
 function Metrics({ children, wide = false }: { children: ReactNode; wide?: boolean }): JSX.Element {
-  return <div className={wide ? "grid gap-2 sm:grid-cols-2 xl:grid-cols-4" : "grid gap-2 sm:grid-cols-2"}>{children}</div>;
+  return (
+    <div
+      className={wide ? "grid gap-2 sm:grid-cols-2 xl:grid-cols-4" : "grid gap-2 sm:grid-cols-2"}
+    >
+      {children}
+    </div>
+  );
 }
 
 function EmptyWidget({ children }: { children: ReactNode }): JSX.Element {
@@ -55,6 +69,54 @@ function EmptyWidget({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
+function ActivityWidget({ activity }: { activity: Array<ActivityItem> }): JSX.Element {
+  const [eventType, setEventType] = useState("all");
+  if (activity.length === 0) {
+    return <EmptyWidget>No business activity in this period.</EmptyWidget>;
+  }
+  const types = [
+    ...new Map(activity.map((item) => [item.event_type, activityLabel(item)])).entries(),
+  ];
+  const selectedType = eventType === "all" || types.some(([type]) => type === eventType) ? eventType : "all";
+  const filtered =
+    selectedType === "all" ? activity : activity.filter((item) => item.event_type === selectedType);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">
+          {filtered.length} events in view
+        </p>
+        <Select value={selectedType} onValueChange={setEventType}>
+          <SelectTrigger aria-label="Filter activity by type" className="w-full sm:w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All activity</SelectItem>
+            {types.map(([type, label]) => (
+              <SelectItem key={type} value={type}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <ol className="max-h-96 space-y-1 overflow-y-auto">
+        {filtered.map((item) => (
+          <li
+            key={item.id}
+            className="flex items-start justify-between gap-4 border-b py-2 text-sm last:border-0"
+          >
+            <span>{activityLabel(item)}</span>
+            <time className="shrink-0 text-xs text-muted-foreground">
+              {indiaTime(item.occurred_at)}
+            </time>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function AttendanceWidget(): JSX.Element {
   const bdrs = useBdrs();
   const nowValue = useNow();
@@ -62,7 +124,13 @@ function AttendanceWidget(): JSX.Element {
   const range = attendanceRange("day", indiaDate(now), "", "", "");
   const report = useAttendanceReport(bdrs.data ?? [], range, "all", now);
   if (report.isPending) {
-    return <div className="grid gap-2 sm:grid-cols-2" role="status" aria-label="Loading attendance">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}</div>;
+    return (
+      <div className="grid gap-2 sm:grid-cols-2" role="status" aria-label="Loading attendance">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-24 rounded-xl" />
+        ))}
+      </div>
+    );
   }
   if (report.isError) {
     return (
@@ -199,27 +267,32 @@ export function DashboardWidget({
     return data.length === 0 ? (
       <EmptyWidget>No disposed calls in this period.</EmptyWidget>
     ) : (
-      <ChartContainer config={{ value: { label: "Calls", color: "var(--chart-1)" } }} className="h-64 w-full min-w-0 aspect-auto">
-          <BarChart accessibilityLayer data={data} layout="vertical" margin={{ left: 4, right: 8 }}>
-            <CartesianGrid horizontal={false} stroke="var(--border)" />
-            <XAxis
-              type="number"
-              allowDecimals={false}
-              fontSize={12}
-              stroke="var(--muted-foreground)"
-            />
-            <YAxis
-              type="category"
-              dataKey="label"
-              width={100}
-              fontSize={11}
-              stroke="var(--muted-foreground)"
-            />
-            <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
-            <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-              {data.map((item, index) => <Cell key={item.name} fill={`var(--chart-${index % 5 + 1})`} />)}
-            </Bar>
-          </BarChart>
+      <ChartContainer
+        config={{ value: { label: "Calls", color: "var(--chart-1)" } }}
+        className="h-64 w-full min-w-0 aspect-auto"
+      >
+        <BarChart accessibilityLayer data={data} layout="vertical" margin={{ left: 4, right: 8 }}>
+          <CartesianGrid horizontal={false} stroke="var(--border)" />
+          <XAxis
+            type="number"
+            allowDecimals={false}
+            fontSize={12}
+            stroke="var(--muted-foreground)"
+          />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={100}
+            fontSize={11}
+            stroke="var(--muted-foreground)"
+          />
+          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent />} />
+          <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+            {data.map((item, index) => (
+              <Cell key={item.name} fill={`var(--chart-${(index % 5) + 1})`} />
+            ))}
+          </Bar>
+        </BarChart>
       </ChartContainer>
     );
   }
@@ -286,13 +359,42 @@ export function DashboardWidget({
       <EmptyWidget>No campaign activity matches these filters.</EmptyWidget>
     ) : (
       <Tabs defaultValue="chart" className="w-full">
-        <TabsList className="mb-3"><TabsTrigger value="chart">Chart</TabsTrigger><TabsTrigger value="table">Table</TabsTrigger></TabsList>
+        <TabsList className="mb-3">
+          <TabsTrigger value="chart">Chart</TabsTrigger>
+          <TabsTrigger value="table">Table</TabsTrigger>
+        </TabsList>
         <TabsContent value="chart">
-          <ChartContainer config={{ calls: { label: "Calls", color: "var(--chart-2)" }, connected: { label: "Connected", color: "var(--chart-1)" }, meetings: { label: "Meetings", color: "var(--chart-3)" } }} className="h-72 w-full min-w-0 aspect-auto">
-            <BarChart accessibilityLayer data={snapshot.campaigns} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+          <ChartContainer
+            config={{
+              calls: { label: "Calls", color: "var(--chart-2)" },
+              connected: { label: "Connected", color: "var(--chart-1)" },
+              meetings: { label: "Meetings", color: "var(--chart-3)" },
+            }}
+            className="h-72 w-full min-w-0 aspect-auto"
+          >
+            <BarChart
+              accessibilityLayer
+              data={snapshot.campaigns}
+              margin={{ top: 8, right: 8, left: 0, bottom: 8 }}
+            >
               <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} interval={0} angle={-20} height={64} tickMargin={8} />
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} fontSize={11} />
+              <XAxis
+                dataKey="name"
+                tickLine={false}
+                axisLine={false}
+                fontSize={11}
+                interval={0}
+                angle={-20}
+                height={64}
+                tickMargin={8}
+              />
+              <YAxis
+                allowDecimals={false}
+                tickLine={false}
+                axisLine={false}
+                width={32}
+                fontSize={11}
+              />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="calls" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
               <Bar dataKey="connected" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
@@ -301,26 +403,26 @@ export function DashboardWidget({
           </ChartContainer>
         </TabsContent>
         <TabsContent value="table" className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2">Campaign</th>
-              <th>Calls</th>
-              <th>Connected</th>
-              <th>Meetings</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {snapshot.campaigns.map((campaign) => (
-              <tr key={campaign.id}>
-                <td className="py-2 font-medium">{campaign.name}</td>
-                <td>{campaign.calls}</td>
-                <td>{campaign.connected}</td>
-                <td>{campaign.meetings}</td>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-2">Campaign</th>
+                <th>Calls</th>
+                <th>Connected</th>
+                <th>Meetings</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y">
+              {snapshot.campaigns.map((campaign) => (
+                <tr key={campaign.id}>
+                  <td className="py-2 font-medium">{campaign.name}</td>
+                  <td>{campaign.calls}</td>
+                  <td>{campaign.connected}</td>
+                  <td>{campaign.meetings}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </TabsContent>
       </Tabs>
     );
@@ -361,23 +463,7 @@ export function DashboardWidget({
     );
   }
   if (id === "activity") {
-    return activity.length === 0 ? (
-      <EmptyWidget>No business activity in this period.</EmptyWidget>
-    ) : (
-      <ol className="max-h-96 space-y-1 overflow-y-auto">
-        {activity.map((item) => (
-          <li
-            key={item.id}
-            className="flex items-start justify-between gap-4 border-b py-2 text-sm last:border-0"
-          >
-            <span>{activityLabel(item)}</span>
-            <time className="shrink-0 text-xs text-muted-foreground">
-              {indiaTime(item.occurred_at)}
-            </time>
-          </li>
-        ))}
-      </ol>
-    );
+    return <ActivityWidget activity={activity} />;
   }
   return <EmptyWidget>This widget is not available.</EmptyWidget>;
 }

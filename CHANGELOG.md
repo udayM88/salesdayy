@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 — 2026-12-23
+
+- Added a persistent collapsible desktop sidebar with icon tooltips and clearer active navigation.
+- Added a searchable page switcher in the header with Ctrl+K keyboard access.
+- Added live event-type filtering to the dashboard activity feed.
+
 ## 0.1.5 — 2026-12-23
 
 - Gave Admin and BDR dashboards a stronger visual hierarchy, colored live metrics, and responsive filter layout.
