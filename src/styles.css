@@ -371,6 +371,23 @@
   background: var(--card);
 }
 
+.call-contact-header {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.call-contact-resource {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  height: auto;
+  min-height: 2rem;
+  white-space: normal;
+  text-align: left;
+}
+
 .call-directory-tabs {
   background: var(--call-blue-soft);
   color: var(--call-ink);
@@ -419,6 +436,14 @@
 }
 
 @container call-workspace (min-width: 680px) {
+  .call-contact-header {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+  }
+
+  .call-contact-resource {
+    grid-column: auto;
+  }
+
   .manual-dial-layout {
     grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
   }

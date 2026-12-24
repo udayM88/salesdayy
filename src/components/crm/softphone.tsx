@@ -903,7 +903,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
         </div>
       ) : (
         <div className="call-contact-layout items-start p-4 sm:p-5">
-          <div className="col-span-full flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-info/15 bg-info/5 p-4">
+          <div className="call-contact-header col-span-full min-w-0 rounded-2xl border border-info/15 bg-info/5 p-4">
             <Avatar className="size-12 rounded-xl">
               <AvatarFallback className="contact-avatar rounded-xl font-semibold">
                 {fullName(lead)
@@ -926,7 +926,12 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                   "Selected campaign"}
               </Badge>
             </div>
-            <Button variant="outline" size="sm" className="rounded-xl bg-card" asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="call-contact-resource rounded-xl bg-card"
+              asChild
+            >
               <Link to="/campaign-library" search={{ campaign: lead.campaign_id }}>
                 <BookOpen className="size-4" /> Campaign script & collateral
               </Link>
