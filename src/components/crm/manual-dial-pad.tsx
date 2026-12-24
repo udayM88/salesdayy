@@ -2,8 +2,17 @@ import { useState } from "react";
 import { TOUCH_KEYS, directoryMatch } from "@/lib/touch-tone";
 import type { JSX } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Delete, Phone, PhoneCall, Search, Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  ArrowUpRight,
+  Delete,
+  LoaderCircle,
+  Phone,
+  PhoneCall,
+  Plus,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,69 +23,58 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { LeadStatusBadge } from "@/components/crm/page-bits";
 import { fullName } from "@/lib/crm";
 import type { Lead } from "@/lib/crm";
-import { allContacts } from "@/lib/research";
-import {
-  campaignContacts,
-  dialNumberError,
-  matchingDialContact,
-  normalizeDialNumber,
-} from "@/lib/manual-dial";
+import { dialContactStore } from "@/lib/dial-contact-store";
+import type { DialContactStore } from "@/lib/dial-contact-store";
+import { campaignContacts, appendDialKey, dialNumberError } from "@/lib/manual-dial";
 
 export function ManualDialPad({
   campaignId,
   userId,
   leads,
   locked,
+  blockedReason = null,
+  liveLine = false,
+  contactStore = dialContactStore,
+  onReview,
   onContact,
 }: {
   campaignId: string;
   userId: string;
   leads: Array<Lead>;
   locked: boolean;
-  onContact: (lead: Lead) => void;
+  blockedReason?: string | null;
+  liveLine?: boolean;
+  contactStore?: DialContactStore;
+  onReview?: (lead: Lead) => void;
+  onContact: (lead: Lead) => Promise<boolean>;
 }): JSX.Element {
   const [number, setNumber] = useState("");
   const [directoryTab, setDirectoryTab] = useState("all");
   const qc = useQueryClient();
+  const beginCall = async (contact: Lead): Promise<Lead> => {
+    const started = await onContact(contact);
+    if (!started) {
+      throw new Error("Call did not start. Check your line and calling status, then retry.");
+    }
+    return contact;
+  };
   const capture = useMutation({
     mutationFn: async (): Promise<Lead> => {
       const validation = dialNumberError(number);
       if (validation !== null) {
         throw new Error(validation);
       }
-      const contacts = await allContacts(null);
-      const scoped = campaignContacts(contacts, campaignId, userId);
-      const existing = matchingDialContact(scoped, number);
-      if (existing !== null) {
-        return existing;
+      if (blockedReason !== null) {
+        throw new Error(blockedReason);
       }
-      const dnc = contacts.find(
-        (contact) =>
-          contact.is_dnc && normalizeDialNumber(contact.phone) === normalizeDialNumber(number),
-      );
-      if (dnc !== undefined) {
-        throw new Error(
-          "This number is on the Do Not Call list. Open its existing contact to review consent; do not create a duplicate.",
-        );
-      }
-      const { data, error } = await supabase
-        .from("leads")
-        .insert({
-          campaign_id: campaignId,
-          assigned_to: userId,
-          phone: normalizeDialNumber(number),
-        })
-        .select("*")
-        .single();
-      if (error !== null) {
-        throw new Error("Couldn't save this number. Check campaign access and try again.");
-      }
-      return data;
+      const contact = await contactStore.resolve(campaignId, userId, number);
+      return beginCall(contact);
     },
-    onSuccess: async (contact) => {
-      await qc.invalidateQueries({ queryKey: ["leads"] });
-      onContact(contact);
+    onSuccess: () => {
       setNumber("");
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["leads"] });
     },
   });
   const disabled = locked || capture.isPending;
@@ -96,7 +94,37 @@ export function ManualDialPad({
             <p className="text-xs text-white/85">Your campaign calling line</p>
           </div>
         </div>
-        <div className="space-y-4 p-4 sm:p-5">
+        <form
+          aria-label="Dial a phone number"
+          className="space-y-4 p-4 sm:p-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!disabled && blockedReason === null && dialNumberError(number) === null) {
+              capture.mutate();
+            }
+          }}
+          onKeyDown={(event) => {
+            if (
+              disabled ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.altKey ||
+              event.target === event.currentTarget.querySelector("input")
+            ) {
+              return;
+            }
+            if (/^[0-9*#+]$/u.test(event.key)) {
+              event.preventDefault();
+              setNumber((current) => appendDialKey(current, event.key));
+            } else if (event.key === "Backspace") {
+              event.preventDefault();
+              setNumber((current) => current.slice(0, -1));
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              setNumber("");
+            }
+          }}
+        >
           <Label htmlFor="dial-number" className="text-xs font-semibold">
             Number or contact name
           </Label>
@@ -105,7 +133,10 @@ export function ManualDialPad({
             type="text"
             value={number}
             disabled={disabled}
-            placeholder="Number, extension or contact name"
+            placeholder="Type a number or name"
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="dial-help"
             className="h-12 rounded-xl bg-card text-base shadow-none"
             onChange={(event) => {
               setNumber(event.target.value);
@@ -115,12 +146,13 @@ export function ManualDialPad({
             {TOUCH_KEYS.map(({ digit: key, letters }) => (
               <Button
                 key={key}
+                type="button"
                 variant="outline"
                 className="dial-key flex-col gap-0 text-xl"
                 aria-label={`Dial ${key}`}
                 disabled={disabled}
                 onClick={() => {
-                  setNumber((current) => (current + key).slice(0, 30));
+                  setNumber((current) => appendDialKey(current, key));
                 }}
               >
                 <span>{key}</span>
@@ -129,16 +161,43 @@ export function ManualDialPad({
                 </span>
               </Button>
             ))}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
             <Button
+              type="button"
               variant="ghost"
-              className="col-span-3 h-9 text-xs text-muted-foreground"
+              className="h-9 px-2 text-xs text-muted-foreground"
+              aria-label="Add international prefix"
+              disabled={disabled || number.startsWith("+")}
+              onClick={() => {
+                setNumber((current) => appendDialKey(current, "+"));
+              }}
+            >
+              <Plus className="size-3.5" /> Prefix
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 px-2 text-xs text-muted-foreground"
               aria-label="Delete last digit"
-              disabled={disabled}
+              disabled={disabled || number === ""}
               onClick={() => {
                 setNumber((current) => current.slice(0, -1));
               }}
             >
-              <Delete className="size-4" /> Backspace
+              <Delete className="size-4" /> Delete
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-9 px-2 text-xs text-muted-foreground"
+              aria-label="Clear dialed number"
+              disabled={disabled || number === ""}
+              onClick={() => {
+                setNumber("");
+              }}
+            >
+              <X className="size-3.5" /> Clear
             </Button>
           </div>
           {capture.error === null ? null : (
@@ -146,20 +205,32 @@ export function ManualDialPad({
               {capture.error.message}
             </p>
           )}
+          {blockedReason === null ? null : (
+            <p
+              role="status"
+              className="rounded-xl border border-warning/25 bg-warning/15 px-3 py-2 text-xs leading-5 text-warning-foreground"
+            >
+              {blockedReason}
+            </p>
+          )}
           <Button
+            type="submit"
             className="h-12 w-full rounded-full bg-info text-info-foreground shadow-none hover:bg-info/90"
-            disabled={disabled || dialNumberError(number) !== null}
-            onClick={() => {
-              capture.mutate();
-            }}
+            disabled={disabled || blockedReason !== null || dialNumberError(number) !== null}
           >
-            <Phone className="size-4" />
-            {capture.isPending ? "Saving number…" : "Call number"}
+            {capture.isPending ? (
+              <LoaderCircle className="size-4 animate-spin" />
+            ) : (
+              <Phone className="size-4" />
+            )}
+            {capture.isPending ? "Starting call…" : "Call number"}
           </Button>
-          <p className="text-center text-xs leading-5 text-muted-foreground">
-            Start calling now and complete contact details while the line connects.
+          <p id="dial-help" className="text-center text-xs leading-5 text-muted-foreground">
+            {liveLine
+              ? "Connected PBX line. Enter a number and press Call or Enter."
+              : "Simulated line. Connect a PBX for external calls."}
           </p>
-        </div>
+        </form>
         {locked ? (
           <p role="status" className="px-5 pb-5 text-xs text-muted-foreground">
             Disconnect and save your call outcome before dialing another record.
@@ -224,10 +295,14 @@ export function ManualDialPad({
                       key={contact.id}
                       variant="ghost"
                       className="h-auto w-full justify-start gap-3 rounded-xl border border-border/70 bg-secondary/30 p-3 text-left hover:border-info/30 hover:bg-info/10"
-                      aria-label={`Call ${fullName(contact)}`}
-                      disabled={disabled}
+                      aria-label={`${blockedReason === null ? "Call" : "Review"} ${fullName(contact)}`}
+                      disabled={disabled || (blockedReason !== null && onReview === undefined)}
                       onClick={() => {
-                        onContact(contact);
+                        if (blockedReason !== null && onReview !== undefined) {
+                          onReview(contact);
+                          return;
+                        }
+                        void onContact(contact);
                       }}
                     >
                       <Avatar className="size-11 rounded-xl">
@@ -259,7 +334,11 @@ export function ManualDialPad({
                         </span>
                       </span>
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-card text-info">
-                        <Phone className="size-4" />
+                        {blockedReason === null ? (
+                          <Phone className="size-4" />
+                        ) : (
+                          <ArrowUpRight className="size-4" />
+                        )}
                       </span>
                     </Button>
                   ))}

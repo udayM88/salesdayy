@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   callProgressLocked,
+  appendDialKey,
   campaignContacts,
   dialNumberError,
   dialProspectErrors,
@@ -35,6 +36,15 @@ function contact(id: string, campaign: string, owner: string): Lead {
 }
 
 describe("campaign-first manual dialing", () => {
+  it("builds valid keypad destinations without corrupting prefixes or contact searches", () => {
+    expect(appendDialKey("Alex", "2")).toBe("2");
+    expect(appendDialKey("+1 (202)", "5")).toBe("+12025");
+    expect(appendDialKey("202", "+")).toBe("+202");
+    expect(appendDialKey("+202", "+")).toBe("+202");
+    expect(appendDialKey("202", "Enter")).toBe("202");
+    expect(appendDialKey("9".repeat(30), "1")).toBe("9".repeat(30));
+    expect(appendDialKey(`+${"9".repeat(30)}`, "1")).toBe(`+${"9".repeat(30)}`);
+  });
   it("keeps queue and lookup under the selected campaign and agent", () => {
     expect(
       campaignContacts(

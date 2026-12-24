@@ -314,6 +314,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
       : isBdr && attendance.openBreak !== null
         ? "You're on a break. End your break to call."
         : null;
+  const dialBlockedReason =
+    gate ??
+    (sip.status === "connecting"
+      ? "Waiting for PBX registration. You can prepare your number below."
+      : sip.status === "failed"
+        ? "Reconnect your PBX line, or switch to the simulated line before calling."
+        : null);
 
   const saveDetails = useCallback(async (): Promise<boolean> => {
     setSaveStatus("Saving…");
@@ -894,9 +901,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                 userId={userId}
                 leads={contacts.data ?? []}
                 locked={locked}
-                onContact={(contact) => {
-                  void dialContact(contact);
-                }}
+                blockedReason={dialBlockedReason}
+                liveLine={sip.status === "registered"}
+                onContact={dialContact}
+                onReview={openLead}
               />
             </>
           )}
@@ -1090,7 +1098,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                 {phase === "idle" ? (
                   <Button
                     className="flex-[2] bg-success text-success-foreground hover:bg-success/90"
-                    disabled={busy || sip.status === "connecting"}
+                    disabled={busy || dialBlockedReason !== null}
                     onClick={() => void startCall()}
                   >
                     <Phone className="size-4" />
@@ -1464,7 +1472,7 @@ function Field({
         onChange={(e) => {
           onChange(e.target.value);
         }}
-        className={cn("h-8", error === undefined ? "" : "border-destructive")}
+        className={cn("h-11", error === undefined ? "" : "border-destructive")}
       />
       {error === undefined ? null : <p className="text-[11px] text-destructive">{error}</p>}
     </div>

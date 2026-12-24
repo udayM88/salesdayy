@@ -11,6 +11,19 @@ export function dialNumberError(value: string): string | null {
     : "Enter a phone number or PBX extension (2–30 digits).";
 }
 
+export function appendDialKey(value: string, key: string): string {
+  if (!/^[0-9*#+]$/u.test(key)) {
+    return value;
+  }
+  const normalized = normalizeDialNumber(value);
+  const current = /^\+?[0-9*#]*$/u.test(normalized) ? normalized : "";
+  if (key === "+") {
+    return current.startsWith("+") ? current : `+${current}`;
+  }
+  const limit = current.startsWith("+") ? 31 : 30;
+  return (current + key).slice(0, limit);
+}
+
 export function dialProspectErrors(
   fields: ProspectFields & { company: string },
 ): ProspectErrors & { company?: string } {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15 — 2026-12-24
+
+- Unified keypad, typed-number and Enter submission through the same asynchronous call flow, with visible loading and failure states.
+- Added international prefix, delete and clear controls, physical keyboard digit support, and visible clock-in or PBX blocking reasons.
+- Clear entered numbers only after the call starts successfully and retain CRM validation and wrap-up protections.
+- Standardized shared button, input, select and textarea sizes, corners, focus indicators and border treatments across the app.
+
 ## 0.1.14 — 2026-12-24
 
 - Restyled the calling workspace with an aqua canvas, blue dial pad, contact avatars and semantic status colors inspired by the supplied reference.
