@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.14 — 2026-12-24
+
+- Restyled the calling workspace with an aqua canvas, blue dial pad, contact avatars and semantic status colors inspired by the supplied reference.
+- Added an interactive contact directory filter, queue counts, loading skeletons and retry actions using existing UI components and CRM data.
+- Refined call controls, recording status, contact details and wrap-up layout while preserving calling and validation behavior.
+- Used container queries so the same calling components fit both the desktop workspace and narrow softphone panel.
+
 ## 0.1.13 — 2026-12-23
 
 - Removed glass boxes, shadows, and the white wash from the login image.

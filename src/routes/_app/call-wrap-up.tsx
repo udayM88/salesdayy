@@ -23,13 +23,13 @@ export const Route = createFileRoute("/_app/call-wrap-up")({
 function CallWrapUpPage(): JSX.Element {
   const phone = useSoftphone();
   return (
-    <section>
+    <section className="dialer-stage">
       <PageHeader
         title="Call wrap-up"
         subtitle="Complete the contact details, notes and disposition before moving to another contact."
       />
       {phone.phase === "wrap_up" ? (
-        <div className="rounded-lg border bg-card p-4">{phone.workspace}</div>
+        <div className="overflow-hidden rounded-2xl border bg-card">{phone.workspace}</div>
       ) : phone.locked ? (
         <p>End your current call to open wrap-up.</p>
       ) : (

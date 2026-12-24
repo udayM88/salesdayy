@@ -93,8 +93,14 @@
 }
 
 :root {
+  --call-canvas: oklch(0.957 0.033 190);
+  --call-blue: oklch(0.5 0.16 255);
+  --call-blue-soft: oklch(0.95 0.028 250);
+  --call-ink: oklch(0.35 0.045 255);
+  --call-violet-soft: oklch(0.945 0.035 290);
+  --call-violet: oklch(0.46 0.15 290);
   --radius: 0.75rem;
-  --background: oklch(0.966 0.012 252);
+  --background: oklch(0.975 0.012 235);
   --foreground: oklch(0.2 0.02 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.02 260);
@@ -114,7 +120,7 @@
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.78 0.15 75);
   --warning-foreground: oklch(0.25 0.05 60);
-  --info: oklch(0.58 0.15 250);
+  --info: oklch(0.5 0.16 255);
   --info-foreground: oklch(0.99 0 0);
   --border: oklch(0.886 0.018 252);
   --input: oklch(0.89 0.01 250);
@@ -136,6 +142,12 @@
 }
 
 .dark {
+  --call-canvas: oklch(0.21 0.035 220);
+  --call-blue: oklch(0.76 0.11 245);
+  --call-blue-soft: oklch(0.27 0.055 255);
+  --call-ink: oklch(0.92 0.02 245);
+  --call-violet-soft: oklch(0.27 0.055 290);
+  --call-violet: oklch(0.8 0.09 290);
   color-scheme: dark;
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
@@ -268,7 +280,8 @@
 }
 
 .dashboard-hero {
-  background: radial-gradient(circle at 86% 20%, oklch(0.52 0.16 230 / 55%), transparent 34%),
+  background:
+    radial-gradient(circle at 86% 20%, oklch(0.52 0.16 230 / 55%), transparent 34%),
     radial-gradient(circle at 67% 100%, oklch(0.52 0.14 165 / 40%), transparent 35%),
     oklch(0.23 0.055 254);
   box-shadow: 0 18px 40px oklch(0.24 0.07 255 / 15%);
@@ -276,8 +289,143 @@
 
 .crm-main {
   min-height: calc(100vh - 3.5rem);
-  background-image: radial-gradient(circle at 100% 0%, oklch(0.9 0.035 190 / 32%), transparent 26%),
+  background-image:
+    radial-gradient(circle at 100% 0%, oklch(0.9 0.035 190 / 32%), transparent 26%),
     radial-gradient(circle at 0% 40%, oklch(0.92 0.025 250 / 42%), transparent 28%);
+}
+
+.dialer-stage {
+  border: 1px solid oklch(0.72 0.07 195 / 24%);
+  border-radius: 1.75rem;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  background: var(--call-canvas);
+}
+
+.call-workspace {
+  container: call-workspace / inline-size;
+  min-width: 0;
+}
+
+.call-workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  padding: 1rem;
+  color: var(--call-ink);
+  background: var(--call-blue-soft);
+}
+
+.manual-dial-layout,
+.call-contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.manual-dial-layout {
+  padding: clamp(0.875rem, 2cqi, 1.5rem);
+}
+
+.dial-pad-surface {
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--call-blue-soft);
+}
+
+.dial-pad-header,
+.call-session-summary {
+  background: linear-gradient(115deg, oklch(0.53 0.13 235), oklch(0.48 0.17 258));
+  color: oklch(1 0 0);
+}
+
+.dial-key {
+  height: 3.75rem;
+  border-radius: 1rem;
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--call-ink);
+  box-shadow: 0 2px 0 oklch(0.4 0.08 250 / 5%);
+}
+
+.dial-key:not(:disabled):hover {
+  border-color: var(--call-blue);
+  background: var(--call-blue-soft);
+  color: var(--call-blue);
+}
+
+.dial-key:not(:disabled):active {
+  background: var(--call-blue-soft);
+  box-shadow: inset 0 2px 5px oklch(0.4 0.08 250 / 12%);
+}
+
+.call-directory {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  padding: 1.25rem;
+  background: var(--card);
+}
+
+.call-directory-tabs {
+  background: var(--call-blue-soft);
+  color: var(--call-ink);
+}
+
+.call-directory-tabs [data-state="active"] {
+  background: var(--call-blue);
+  color: var(--card);
+}
+
+.contact-avatar {
+  background: var(--call-blue-soft);
+  color: var(--call-blue);
+}
+
+.contact-avatar[data-tone="violet"] {
+  background: var(--call-violet-soft);
+  color: var(--call-violet);
+}
+
+.call-campaign-chip {
+  border: 0;
+  border-radius: 999px;
+  background: var(--call-violet-soft);
+  color: var(--call-violet);
+}
+
+.call-control {
+  min-height: 4.5rem;
+  border-radius: 1rem;
+  color: var(--call-ink);
+  background: var(--call-blue-soft);
+  box-shadow: none;
+}
+
+.call-control[aria-pressed="true"] {
+  border-color: var(--call-blue);
+  background: var(--call-blue);
+  color: var(--card);
+}
+
+.call-session-summary {
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+@container call-workspace (min-width: 680px) {
+  .manual-dial-layout {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  }
+
+  .call-contact-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.85fr);
+  }
 }
 
 .workspace-loading {
@@ -302,7 +450,9 @@
 }
 
 .softphone-panel {
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
   will-change: opacity, transform;
 }
 

@@ -59,10 +59,10 @@ export function Stat({
 }
 
 const STATUS_TONE: Partial<Record<LeadStatus, string>> = {
-  meeting_booked: "bg-primary text-primary-foreground",
-  interested: "bg-primary/15 text-primary",
-  callback: "bg-accent text-accent-foreground",
-  dnc: "bg-destructive text-destructive-foreground",
+  meeting_booked: "call-campaign-chip",
+  interested: "bg-success/10 text-success",
+  callback: "bg-warning/20 text-warning-foreground",
+  dnc: "bg-destructive/10 text-destructive",
   lost: "bg-muted text-muted-foreground",
   not_interested: "bg-muted text-muted-foreground",
 };
@@ -71,7 +71,10 @@ export function LeadStatusBadge({ status }: { status: LeadStatus }): JSX.Element
   return (
     <Badge
       variant="outline"
-      className={cn("border-transparent", STATUS_TONE[status] ?? "bg-secondary")}
+      className={cn(
+        "rounded-full border-transparent px-2.5 py-1 text-[11px] font-semibold",
+        STATUS_TONE[status] ?? "bg-secondary text-secondary-foreground",
+      )}
     >
       {LEAD_STATUS_LABEL[status]}
     </Badge>

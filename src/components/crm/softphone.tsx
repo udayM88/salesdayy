@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -838,22 +840,40 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   }, [dirty, lead, fields, saveStatus, saveDetails]);
 
   const workspace = (
-    <div className="min-w-0">
-      <Button
-        variant="outline"
-        className="mb-3"
-        disabled={locked}
-        onClick={() => {
-          setLineOpen(true);
-        }}
-      >
-        <Cable className="size-4" />
-        {sipStatusLabel(sip.status)}
-      </Button>
+    <div className="call-workspace">
+      <div className="call-workspace-toolbar">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Headphones className="size-4" /> Your calling line
+        </span>
+        <Button
+          variant="outline"
+          className="gap-2 rounded-full bg-card text-xs"
+          disabled={locked}
+          onClick={() => {
+            setLineOpen(true);
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-2 rounded-full",
+              sip.status === "registered"
+                ? "bg-success"
+                : sip.status === "failed"
+                  ? "bg-destructive"
+                  : sip.status === "connecting"
+                    ? "bg-warning"
+                    : "bg-muted-foreground",
+            )}
+          />
+          <Cable className="size-3.5" />
+          {sipStatusLabel(sip.status)}
+        </Button>
+      </div>
       {lead === null ? (
-        <div className="space-y-3 p-4">
+        <div>
           {campaignId === null || userId === null ? (
-            <div className="space-y-3 text-sm">
+            <div className="space-y-3 p-5 text-sm">
               <p>Select a campaign on the Dialer page before calling.</p>
               <Button asChild>
                 <Link
@@ -868,10 +888,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             </div>
           ) : (
             <>
-              <p className="text-sm font-medium">
-                {campaigns.data?.find((campaign) => campaign.id === campaignId)?.name ??
-                  "Selected campaign"}
-              </p>
               <ManualDialPad
                 key={campaignId}
                 campaignId={campaignId}
@@ -886,13 +902,31 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
           )}
         </div>
       ) : (
-        <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
-          <div className="lg:col-span-2">
-            <p className="text-lg font-semibold leading-tight">{fullName(lead)}</p>
-            <p className="text-sm text-muted-foreground">
-              {lead.company === "" ? "Unknown company" : lead.company}
-            </p>
-            <Button variant="outline" size="sm" className="mt-3 w-full" asChild>
+        <div className="call-contact-layout items-start p-4 sm:p-5">
+          <div className="col-span-full flex min-w-0 flex-wrap items-center gap-4 rounded-2xl border border-info/15 bg-info/5 p-4">
+            <Avatar className="size-12 rounded-xl">
+              <AvatarFallback className="contact-avatar rounded-xl font-semibold">
+                {fullName(lead)
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((part) => part.charAt(0))
+                  .join("")}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-lg font-semibold leading-tight">{fullName(lead)}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {lead.company === "" ? "Unknown company" : lead.company}
+              </p>
+              <Badge
+                variant="secondary"
+                className="call-campaign-chip mt-2 max-w-full whitespace-normal"
+              >
+                {campaigns.data?.find((campaign) => campaign.id === lead.campaign_id)?.name ??
+                  "Selected campaign"}
+              </Badge>
+            </div>
+            <Button variant="outline" size="sm" className="rounded-xl bg-card" asChild>
               <Link to="/campaign-library" search={{ campaign: lead.campaign_id }}>
                 <BookOpen className="size-4" /> Campaign script & collateral
               </Link>
@@ -902,7 +936,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
           {lead.is_dnc && phase === "idle" ? (
             <div
               role="alert"
-              className="rounded-md border-2 border-destructive bg-destructive/10 p-3"
+              className="col-span-full rounded-xl border-2 border-destructive bg-destructive/10 p-4"
             >
               <div className="flex items-center gap-2 font-semibold text-destructive">
                 <ShieldAlert className="size-5" /> Do Not Call
@@ -944,9 +978,12 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
           ) : null}
 
           {lead === null ? null : (
-            <div className="space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Contact details · complete before wrap-up
+            <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <BookOpen className="size-4 text-info" /> Contact details
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Complete these before saving your call outcome.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Field
@@ -1059,10 +1096,67 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             </div>
           )}
 
+          {phase === "idle" ? (
+            <section
+              className="space-y-5 rounded-2xl border border-info/15 bg-info/5 p-5"
+              aria-label="Contact overview"
+            >
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 place-items-center rounded-xl bg-card text-info">
+                  <Phone className="size-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold">Next conversation</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Review your contact before dialing
+                  </p>
+                </div>
+              </div>
+              <p className="break-all text-xl font-semibold tracking-tight text-info">
+                {fields.phone}
+              </p>
+              <dl className="space-y-4 border-t border-info/15 pt-4 text-sm">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Contact</dt>
+                  <dd className="mt-1 font-medium">{fullName(lead)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Company</dt>
+                  <dd className="mt-1 break-words font-medium">
+                    {fields.company === "" ? "Not added yet" : fields.company}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Job title</dt>
+                  <dd className="mt-1 break-words font-medium">
+                    {fields.job_title === "" ? "Not added yet" : fields.job_title}
+                  </dd>
+                </div>
+              </dl>
+              {lead.linkedin_url === "" ? null : (
+                <a
+                  href={
+                    lead.linkedin_url.startsWith("http")
+                      ? lead.linkedin_url
+                      : `https://${lead.linkedin_url}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 text-xs font-medium text-info hover:underline"
+                >
+                  <ExternalLink className="size-3.5" /> Open LinkedIn profile
+                </a>
+              )}
+              <p className="border-t border-info/15 pt-4 text-xs leading-5 text-muted-foreground">
+                Your call, notes and outcome stay linked to this contact and campaign.
+              </p>
+            </section>
+          ) : null}
+
           {phase === "ringing" || phase === "live" ? (
             <div className="space-y-4">
-              <div className="rounded-lg bg-sidebar p-4 text-center text-sidebar-foreground">
-                <p className="text-xs uppercase tracking-wide opacity-70">
+              <div className="call-session-summary">
+                <p className="text-sm font-medium">
                   {phase === "ringing"
                     ? callKindRef.current === "sip"
                       ? "Calling via PBX…"
@@ -1073,10 +1167,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                         : "Connected"
                       : "Voicemail greeting"}
                 </p>
-                <p className="mt-1 font-mono text-3xl tabular-nums text-sidebar-accent-foreground">
+                <p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">
                   {formatDuration(phase === "ringing" ? ringing : elapsed)}
                 </p>
-                <p className="mt-1 text-xs opacity-70">{fields.phone}</p>
+                <p className="mt-2 text-sm text-white/90">{fields.phone}</p>
                 {digits === "" ? null : <p className="mt-1 font-mono text-xs">{digits}</p>}
               </div>
               <p role="status" className="text-xs text-muted-foreground">
@@ -1137,14 +1231,18 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                   }}
                 />
               ) : null}
-              <Button variant="destructive" className="w-full" onClick={() => void endCall()}>
+              <Button
+                variant="destructive"
+                className="h-12 w-full rounded-full"
+                onClick={() => void endCall()}
+              >
                 <PhoneOff className="size-4" /> End call
               </Button>
             </div>
           ) : null}
 
           {phase === "wrap_up" ? (
-            <div className="space-y-3">
+            <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4">
               <div className="rounded-md bg-warning/20 px-3 py-2 text-xs font-medium text-warning-foreground">
                 Call ended. Complete contact details, notes and disposition to continue.
               </div>
@@ -1234,7 +1332,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
             </div>
           ) : null}
 
-          {lead.linkedin_url === "" ? null : (
+          {phase === "idle" || lead.linkedin_url === "" ? null : (
             <a
               href={
                 lead.linkedin_url.startsWith("http")
@@ -1386,7 +1484,7 @@ function CtlButton({
       variant={active ? "secondary" : "outline"}
       disabled={disabled === true}
       onClick={onClick}
-      className="h-14 flex-col gap-1 text-xs"
+      className="call-control flex-col gap-2 text-xs"
       aria-pressed={active}
     >
       {icon}
@@ -1408,7 +1506,7 @@ function Keypad({
         <Button
           key={k}
           variant="outline"
-          className="h-14 flex-col gap-0 font-mono text-base"
+          className="dial-key h-14 flex-col gap-0 text-base"
           onClick={() => {
             onKey(k);
           }}
