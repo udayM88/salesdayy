@@ -409,7 +409,9 @@ export function CallReview({
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    reportPdf(`${title}_${callId.slice(0, 8)}`, text, segments, audit);
+                    void reportPdf(`${title}_${callId.slice(0, 8)}`, text, segments, audit).catch(() => {
+                      toast.error("PDF export failed. Please try again.");
+                    });
                   }}
                 >
                   <Download className="size-3.5" />

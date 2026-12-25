@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17 — 2026-12-25
+
+- Kept the route wrapper mounted during navigation and replaced the 320ms full-page fade with a subtle 140ms entrance that leaves content visible.
+- Isolated the live call timer so its half-second ticks do not re-render the shared softphone context and other screens, and it runs only during ringing or live calls.
+- Preload routes on navigation intent and reuse recently fetched campaign and contact data while retaining mutation invalidation and live polling.
+- Load Excel import/export and PDF generation libraries only when those actions are requested, with loading and error handling.
+
 ## 0.1.16 — 2026-12-25
 
 - Replaced the flat shift summary with colored KPIs, real call-activity charts, a work and break donut, and a filterable break timeline.

@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { read, utils } from "xlsx";
 import { Phone, Upload } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,6 +165,7 @@ function LeadsPage(): React.JSX.Element {
       toast.error("Pick a campaign for the imported leads first.");
       return;
     }
+    const { read, utils } = await import("xlsx");
     const wb = read(await file.arrayBuffer(), { raw: true });
     const sheetName = wb.SheetNames[0];
     const sheet = sheetName === undefined ? undefined : wb.Sheets[sheetName];

@@ -36,13 +36,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useMe } from "@/hooks/use-auth";
-import { useAttendance, useNow } from "@/hooks/use-attendance";
+import { useAttendance } from "@/hooks/use-attendance";
+import { CallTimer } from "@/components/crm/call-timer";
 import { playConnectChime, playDtmf, playHangup, playHoldBeep, startRingback } from "@/lib/audio";
 import {
   DISPOSITIONS,
   DISPOSITION_LABEL,
   DISPOSITION_TO_STATUS,
-  formatDuration,
   fullName,
   wrapUpSchema,
 } from "@/lib/crm";
@@ -156,7 +156,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
   const answeredRef = useRef(false);
   const callKindRef = useRef<"simulation" | "sip">("simulation");
   const endingRef = useRef(false);
-  const now = useNow(500);
 
   const resetCall = useCallback(() => {
     sipCallRef.current = null;
@@ -753,8 +752,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
     await navigate({ to: "/dialer" });
   };
 
-  const elapsed = connectedAt === null ? 0 : Math.round((now - connectedAt) / 1000);
-  const ringing = startedAt === null ? 0 : Math.round((now - startedAt) / 1000);
   const mode = supervision.data?.supervisor_mode ?? null;
   const supName = supervision.data?.supervisor?.full_name ?? "A supervisor";
   const locked = callProgressLocked(phase, busy);
@@ -1181,7 +1178,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }): JSX.El
                       : "Voicemail greeting"}
                 </p>
                 <p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">
-                  {formatDuration(phase === "ringing" ? ringing : elapsed)}
+                  <CallTimer startedAt={phase === "ringing" ? startedAt : connectedAt} />
                 </p>
                 <p className="mt-2 text-sm text-white/90">{fields.phone}</p>
                 {digits === "" ? null : <p className="mt-1 font-mono text-xs">{digits}</p>}

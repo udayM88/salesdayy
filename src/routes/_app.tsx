@@ -1,6 +1,6 @@
-import { createFileRoute, Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,22 +43,13 @@ function AppLayout() {
         {me.role === "bdr" ? <ScheduledCalls userId={me.profile.id} /> : null}
         <AppShell me={me}>
           <main className="crm-main mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-            <RouteStage>
+            <div className="route-stage">
               <Outlet />
-            </RouteStage>
+            </div>
           </main>
         </AppShell>
       </SoftphoneProvider>
     </SipProvider>
-  );
-}
-
-function RouteStage({ children }: { children: ReactNode }): JSX.Element {
-  const location = useLocation();
-  return (
-    <div key={location.pathname} className="route-stage">
-      {children}
-    </div>
   );
 }
 

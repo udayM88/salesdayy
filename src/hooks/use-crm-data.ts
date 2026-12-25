@@ -7,6 +7,7 @@ import { allContacts } from "@/lib/research";
 export function useCampaigns(): UseQueryResult<Array<Campaign>> {
   return useQuery({
     queryKey: ["campaigns"],
+    staleTime: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("campaigns").select("*").order("created_at");
       if (error !== null) {
@@ -20,6 +21,7 @@ export function useCampaigns(): UseQueryResult<Array<Campaign>> {
 export function useLeads(): UseQueryResult<Array<Lead>> {
   return useQuery({
     queryKey: ["leads"],
+    staleTime: 10_000,
     queryFn: async () => {
       const data = await allContacts(null);
       return data.toSorted(

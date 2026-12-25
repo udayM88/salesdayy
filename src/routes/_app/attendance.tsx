@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
-import { utils, write } from "xlsx";
+import { toast } from "sonner";
 import { z } from "zod";
 import { AdminOnly, Empty, PageHeader } from "@/components/crm/page-bits";
 import { ShiftSchedule } from "@/components/crm/shift-schedule";
@@ -57,6 +57,7 @@ function AttendancePage(): React.JSX.Element {
   const nowValue = useNow();
   const now = new Date(nowValue);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const range = attendanceRange(
     params.view,
     params.day || indiaDate(now),
@@ -78,7 +79,8 @@ function AttendancePage(): React.JSX.Element {
       `attendance-${range.from}-${range.to}.csv`,
     );
   };
-  const exportExcel = (): void => {
+  const exportExcel = async (): Promise<void> => {
+    const { utils, write } = await import("xlsx");
     const workbook = utils.book_new();
     utils.book_append_sheet(
       workbook,
@@ -105,9 +107,22 @@ function AttendancePage(): React.JSX.Element {
               <Download className="size-4" />
               CSV
             </Button>
-            <Button variant="outline" disabled={rows.length === 0} onClick={exportExcel}>
+            <Button
+              variant="outline"
+              disabled={rows.length === 0 || exporting}
+              onClick={() => {
+                setExporting(true);
+                void exportExcel()
+                  .catch(() => {
+                    toast.error("Excel export failed. Please try again.");
+                  })
+                  .finally(() => {
+                    setExporting(false);
+                  });
+              }}
+            >
               <Download className="size-4" />
-              Excel
+              {exporting ? "Exporting…" : "Excel"}
             </Button>
           </div>
         }

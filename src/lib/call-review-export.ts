@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { jsPDF } from "jspdf";
 import { auditScore, transcriptText } from "@/lib/call-review";
 import type { Audit, TranscriptSegment } from "@/lib/call-review";
 
@@ -38,12 +37,13 @@ export function saveDownload(content: Blob, filename: string): void {
   }, 1000);
 }
 
-export function reportPdf(
+export async function reportPdf(
   title: string,
   text: string,
   segments: Array<TranscriptSegment>,
   audit: Audit | null,
-): void {
+): Promise<void> {
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF();
   let y = 18;
   const line = (value: string): void => {
