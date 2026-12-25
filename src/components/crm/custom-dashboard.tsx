@@ -3,7 +3,17 @@ import type { JSX, ReactNode } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, GripVertical, LayoutDashboard, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  LayoutDashboard,
+  Plus,
+  Redo2,
+  Save,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardWidget } from "@/components/crm/dashboard-widget";
@@ -52,7 +62,8 @@ function SortableWidget({
   });
   return (
     <article
-      ref={ref}
+      ref={editing ? ref : undefined}
+      data-widget={item.id}
       className={cn(
         "relative min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5",
         sizeClass(item.size),
@@ -62,7 +73,12 @@ function SortableWidget({
       )}
     >
       {editing ? (
-        <button ref={handleRef} type="button" aria-label={`Drag ${widgetDefinition(item.id)?.title ?? "widget"} to reorder`} className="absolute right-4 top-4 cursor-grab rounded-md p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing">
+        <button
+          ref={handleRef}
+          type="button"
+          aria-label={`Drag ${widgetDefinition(item.id)?.title ?? "widget"} to reorder`}
+          className="absolute right-4 top-4 cursor-grab rounded-md p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+        >
           <GripVertical className="size-4" />
         </button>
       ) : null}
@@ -203,11 +219,26 @@ export function CustomDashboard({
       <div className="dashboard-hero relative overflow-hidden rounded-2xl p-5 text-white sm:p-7">
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-5">
           <div className="flex min-w-0 items-start gap-4">
-            <div className="rounded-xl border border-white/20 bg-white/10 p-3"><LayoutDashboard className="size-5" /></div>
+            <div className="rounded-xl border border-white/20 bg-white/10 p-3">
+              <LayoutDashboard className="size-5" />
+            </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{isAdmin ? "Operations dashboard" : "My dashboard"}</h1>
-              <p className="mt-1 max-w-xl text-sm leading-6 text-white/75">{isAdmin ? "Team activity, outcomes and quality in one view." : "Your calling, callbacks and shift in one view."}</p>
-              {snapshot.data === undefined ? null : <p className="mt-4 text-sm font-medium tabular-nums text-white/90">{snapshot.data.calls.total} calls <span className="mx-2 text-white/45">/</span> {snapshot.data.calls.connected} connected <span className="mx-2 text-white/45">/</span> {snapshot.data.calls.meetings} meetings</p>}
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                {isAdmin ? "Operations dashboard" : "My dashboard"}
+              </h1>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-white/75">
+                {isAdmin
+                  ? "Team activity, outcomes and quality in one view."
+                  : "Your calling, callbacks and shift in one view."}
+              </p>
+              {snapshot.data === undefined ? null : (
+                <p className="mt-4 text-sm font-medium tabular-nums text-white/90">
+                  {snapshot.data.calls.total} calls <span className="mx-2 text-white/45">/</span>{" "}
+                  {snapshot.data.calls.connected} connected{" "}
+                  <span className="mx-2 text-white/45">/</span> {snapshot.data.calls.meetings}{" "}
+                  meetings
+                </p>
+              )}
             </div>
           </div>
           <Button
@@ -341,99 +372,104 @@ export function CustomDashboard({
           </Button>
         </div>
       ) : snapshot.data === undefined ? null : (
-        <DragDropProvider onDragEnd={({ canceled, operation }) => {
-          if (!canceled && operation.source !== null && operation.target !== null) {
-            drop(String(operation.source.id), String(operation.target.id));
-          }
-        }}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {layout.map((item, index) => {
-            const definition = widgetDefinition(item.id);
-            if (definition === null) {
-              return null;
+        <DragDropProvider
+          onDragEnd={({ canceled, operation }) => {
+            if (!canceled && operation.source !== null && operation.target !== null) {
+              drop(String(operation.source.id), String(operation.target.id));
             }
-            return (
-              <SortableWidget
-                key={item.id}
-                item={item}
-                index={index}
-                editing={editing}
-              >
-                <div className={cn("mb-3 flex items-start justify-between gap-2", editing && "pr-8")}>
-                  <div>
-                    <h2 className="font-semibold tracking-tight">{definition.title}</h2>
-                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{definition.description}</p>
+          }}
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {layout.map((item, index) => {
+              const definition = widgetDefinition(item.id);
+              if (definition === null) {
+                return null;
+              }
+              return (
+                <SortableWidget key={item.id} item={item} index={index} editing={editing}>
+                  <div
+                    className={cn("mb-3 flex items-start justify-between gap-2", editing && "pr-8")}
+                  >
+                    <div>
+                      <h2 className="font-semibold tracking-tight">{definition.title}</h2>
+                      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                        {definition.description}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                {editing ? (
-                  <div className="mb-3 flex flex-wrap gap-1">
-                    <Button
-                      aria-label={`Move ${definition.title} up`}
-                      size="sm"
-                      variant="ghost"
-                      disabled={index === 0}
-                      onClick={() => {
-                        update(moveLayoutItem(layout, item.id, -1));
-                      }}
-                    >
-                      <ArrowUp className="size-3.5" />
+                  {editing ? (
+                    <div className="mb-3 flex flex-wrap gap-1">
+                      <Button
+                        aria-label={`Move ${definition.title} up`}
+                        size="sm"
+                        variant="ghost"
+                        disabled={index === 0}
+                        onClick={() => {
+                          update(moveLayoutItem(layout, item.id, -1));
+                        }}
+                      >
+                        <ArrowUp className="size-3.5" />
+                      </Button>
+                      <Button
+                        aria-label={`Move ${definition.title} down`}
+                        size="sm"
+                        variant="ghost"
+                        disabled={index === layout.length - 1}
+                        onClick={() => {
+                          update(moveLayoutItem(layout, item.id, 1));
+                        }}
+                      >
+                        <ArrowDown className="size-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          update(
+                            layout.map((entry) =>
+                              entry.id === item.id
+                                ? { ...entry, size: nextLayoutSize(entry.size) }
+                                : entry,
+                            ),
+                          );
+                        }}
+                      >
+                        Size: {item.size}
+                      </Button>
+                      <Button
+                        aria-label={`Remove ${definition.title}`}
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          update(layout.filter((entry) => entry.id !== item.id));
+                        }}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  ) : null}
+                  {item.id === "activity" && activity.isPending ? (
+                    <div role="status" aria-label="Loading activity" className="space-y-3">
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-3/4" />
+                    </div>
+                  ) : item.id === "activity" && activity.isError ? (
+                    <Button variant="outline" size="sm" onClick={() => void activity.refetch()}>
+                      Retry activity
                     </Button>
-                    <Button
-                      aria-label={`Move ${definition.title} down`}
-                      size="sm"
-                      variant="ghost"
-                      disabled={index === layout.length - 1}
-                      onClick={() => {
-                        update(moveLayoutItem(layout, item.id, 1));
-                      }}
-                    >
-                      <ArrowDown className="size-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        update(
-                          layout.map((entry) =>
-                            entry.id === item.id
-                              ? { ...entry, size: nextLayoutSize(entry.size) }
-                              : entry,
-                          ),
-                        );
-                      }}
-                    >
-                      Size: {item.size}
-                    </Button>
-                    <Button
-                      aria-label={`Remove ${definition.title}`}
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        update(layout.filter((entry) => entry.id !== item.id));
-                      }}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
-                ) : null}
-                {item.id === "activity" && activity.isPending ? (
-                  <div role="status" aria-label="Loading activity" className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-3/4" /></div>
-                ) : item.id === "activity" && activity.isError ? (
-                  <Button variant="outline" size="sm" onClick={() => void activity.refetch()}>
-                    Retry activity
-                  </Button>
-                ) : (
-                  <DashboardWidget
-                    id={item.id}
-                    snapshot={snapshot.data}
-                    activity={activity.data ?? []}
-                    userId={me?.profile.id ?? ""}
-                  />
-                )}
-              </SortableWidget>
-            );
-          })}
-        </div>
+                  ) : (
+                    <DashboardWidget
+                      id={item.id}
+                      snapshot={snapshot.data}
+                      activity={activity.data ?? []}
+                      userId={me?.profile.id ?? ""}
+                    />
+                  )}
+                </SortableWidget>
+              );
+            })}
+          </div>
         </DragDropProvider>
       )}
     </section>

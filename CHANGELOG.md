@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.16 — 2026-12-25
+
+- Replaced the flat shift summary with colored KPIs, real call-activity charts, a work and break donut, and a filterable break timeline.
+- Added recent-shift selection, refresh, live polling and user-scoped paginated call data for consistent chart and KPI totals.
+- Bound break totals to the selected shift and counted overlapping breaks once; retained saved durations and flagged shifts longer than 24 hours.
+
 ## 0.1.15 — 2026-12-24
 
 - Unified keypad, typed-number and Enter submission through the same asynchronous call flow, with visible loading and failure states.

@@ -487,6 +487,102 @@
   box-shadow: 0 8px 20px oklch(0.24 0.04 255 / 6%);
 }
 
+[data-widget="shift"] {
+  background: var(--call-canvas);
+  border-color: oklch(0.73 0.07 190 / 30%);
+}
+
+.shift-dashboard {
+  container: shift-dashboard / inline-size;
+  min-width: 0;
+}
+
+.shift-session-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid oklch(0.68 0.08 185 / 20%);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: color-mix(in oklab, var(--card) 70%, var(--call-canvas));
+}
+
+.shift-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.shift-kpi {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--shift-metric-border);
+  border-radius: 1rem;
+  background: var(--shift-metric-bg);
+}
+
+.shift-kpi-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: var(--card);
+  color: var(--shift-metric-color);
+}
+
+.shift-kpi[data-tone="teal"] {
+  --shift-metric-bg: color-mix(in oklab, var(--card) 55%, var(--accent));
+  --shift-metric-border: oklch(0.63 0.12 170 / 25%);
+  --shift-metric-color: var(--primary);
+}
+
+.shift-kpi[data-tone="blue"] {
+  --shift-metric-bg: var(--call-blue-soft);
+  --shift-metric-border: oklch(0.63 0.12 250 / 25%);
+  --shift-metric-color: var(--info);
+}
+
+.shift-kpi[data-tone="violet"] {
+  --shift-metric-bg: var(--call-violet-soft);
+  --shift-metric-border: oklch(0.63 0.12 290 / 25%);
+  --shift-metric-color: var(--call-violet);
+}
+
+.shift-kpi[data-tone="amber"] {
+  --shift-metric-bg: color-mix(in oklab, var(--card) 84%, var(--warning));
+  --shift-metric-border: oklch(0.73 0.12 78 / 30%);
+  --shift-metric-color: var(--warning-foreground);
+}
+
+.shift-chart-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: color-mix(in oklab, var(--card) 92%, var(--call-blue-soft));
+}
+
+@container shift-dashboard (min-width: 720px) {
+  .shift-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container shift-dashboard (max-width: 340px) {
+  .shift-kpi {
+    flex-direction: column;
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+}
+
 .dashboard-metric[data-tone="teal"] {
   border-color: oklch(0.62 0.12 170 / 34%);
   background: oklch(0.96 0.035 170);

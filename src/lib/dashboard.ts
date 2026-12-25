@@ -39,8 +39,8 @@ export const WIDGETS: Array<WidgetDefinition> = [
   },
   {
     id: "shift",
-    title: "My current shift",
-    description: "Live working time, break time and shift status.",
+    title: "Shift performance",
+    description: "Real calling metrics, working time and break activity for your selected shift.",
     roles: ["bdr"],
   },
   {

@@ -164,11 +164,28 @@ export function shiftWorkSeconds(
   breaks: Array<Pick<Break, "started_at" | "ended_at">>,
   now: number,
 ): ShiftTotals {
-  const total = secondsBetween(shift.clock_in, shift.clock_out, now);
-  let onBreak = 0;
-  for (const b of breaks) {
-    onBreak += secondsBetween(b.started_at, b.ended_at ?? shift.clock_out, now);
+  const start = new Date(shift.clock_in).getTime();
+  const end = Math.min(now, shift.clock_out === null ? now : new Date(shift.clock_out).getTime());
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return { total: 0, onBreak: 0, worked: 0 };
   }
+  const total = Math.round((end - start) / 1000);
+  const windows = breaks
+    .flatMap((item) => {
+      const from = Math.max(start, new Date(item.started_at).getTime());
+      const to = Math.min(end, item.ended_at === null ? end : new Date(item.ended_at).getTime());
+      return Number.isFinite(from) && Number.isFinite(to) && to > from
+        ? [{ start: from, end: to }]
+        : [];
+    })
+    .toSorted((a, b) => a.start - b.start);
+  let milliseconds = 0;
+  let previousEnd = start;
+  for (const item of windows) {
+    milliseconds += Math.max(0, item.end - Math.max(item.start, previousEnd));
+    previousEnd = Math.max(previousEnd, item.end);
+  }
+  const onBreak = Math.min(total, Math.round(milliseconds / 1000));
   return { total, onBreak, worked: Math.max(0, total - onBreak) };
 }
 
